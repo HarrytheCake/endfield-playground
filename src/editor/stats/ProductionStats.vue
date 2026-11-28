@@ -12,8 +12,6 @@ const editorStore = useEditorStore();
 const {
     totalPowerDemand,
     totalPowerSupply,
-    powerBalance,
-    hasPowerShortage,
     edgeFlowCount,
     invalidChainCount,
     itemSummary,
@@ -62,17 +60,6 @@ const ticketDetailsOpen = ref(false);
 
 /** 解構 editorStore 的響應式參照，供畫布概況與計畫相關區塊使用 */
 const { nodeCount, currentPlan, machineUsedCounts } = storeToRefs(editorStore);
-
-// G2：電力狀態文字
-/** 電力狀態顯示文字，依盈餘 / 不足呈現不同圖示與數值 */
-const powerStatusText = computed(() => {
-    const abs = Math.abs(powerBalance.value).toFixed(1);
-    return hasPowerShortage.value ? `⚠️ 不足 ${abs} kW` : `✅ 盈餘 ${abs} kW`;
-});
-/** 電力狀態文字顏色，不足為紅色、盈餘為綠色 */
-const powerStatusClass = computed(() =>
-    hasPowerShortage.value ? 'text-red-400' : 'text-green-400',
-);
 
 // G3：淨產量顏色
 /**
@@ -240,16 +227,11 @@ function applyPlanRates(): void {
             </h4>
             <div class="space-y-1">
                 <div class="flex justify-between">
-                    <span class="text-zinc-400">總耗電</span>
-                    <span>{{ totalPowerDemand.toFixed(1) }} kW</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-zinc-400">總供電</span>
-                    <span>{{ totalPowerSupply.toFixed(1) }} kW</span>
-                </div>
-                <div class="flex justify-between font-semibold">
-                    <span class="text-zinc-400">電力狀態</span>
-                    <span :class="powerStatusClass">{{ powerStatusText }}</span>
+                    <span class="text-zinc-400">總耗電量/供電量</span>
+                    <span
+                        >{{ totalPowerDemand.toFixed(1) }} kW /
+                        {{ `${totalPowerSupply.toFixed(1)} kW` }}</span
+                    >
                 </div>
             </div>
         </section>

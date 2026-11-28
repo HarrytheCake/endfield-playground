@@ -4,9 +4,12 @@ import Navbar from '@/editor/navbar/Navbar.vue';
 import ToolbarPanel from '@/editor/toolbar/ToolbarPanel.vue';
 import LayoutView from '@/editor/layout/LayoutView.vue';
 import StatsPanel from '@/app/StatsPanel/Index.vue';
+import type { StatsPanelProps } from '@/app/StatsPanel/types';
 import MachineCard, { type MachineCardProps } from '@/app/MachineCard/Index.vue';
 import SourceOutputPanel from '@/editor/sourceOutput/SourceOutputPanel.vue';
 import { useLayoutStore } from '@/store/layoutStore';
+import { useFlowStore } from '@/store/flowStore';
+import { useValidationStore } from '@/store/validationStore';
 import type { PlacedDevice } from '@/types/layout';
 import { getMachineById } from '@/data/machines';
 import { getMachineIconUrl } from '@/editor/toolbar/toolbarMachines';
@@ -15,8 +18,12 @@ import { resolveDisplayGrid } from '@/utils/portUtils';
 import { useFlowEngine } from '@/composables/useFlowEngine';
 import { useValidation } from '@/composables/useValidation';
 import { useDragScroll } from '@/composables/useDragScroll';
+import { E001_deviceOverlap } from '@/lib/validation/detectors/E001_deviceOverlap';
+import { E004_missingInput } from '@/lib/validation/detectors/E004_missingInput';
+import { E005_missingOutput } from '@/lib/validation/detectors/E005_missingOutput';
+import { toTopology } from '@/utils/layout/toTopology';
 
-/** 讀取已放置設備，供左側面板由選中 id 反查設備實例 */
+/** 正式畫布的設備與連線來源，也供左側面板依選取 ID 查找設備。 */
 const layoutStore = useLayoutStore();
 
 /**
@@ -82,14 +89,61 @@ useDragScroll(devicePanelRef);
  */
 const statsOpen = ref(true);
 
-/**
- * 啟動 CR-03 驗證監聽（藍圖變動時 sync 重跑所有 detector）。  \
- * 必須在 useFlowEngine() 之前呼叫，FlowEngine 才能讀到最新的 alerts。
- */
-useValidation();
+/** 正式頁共用的格子拓撲，讓驗證與產耗計算讀取同一組設備和連線。 */
+const topology = computed(() => {
+    const { devices, pipelines } = layoutStore.toSnapshot();
+    return toTopology(devices, pipelines, [...layoutStore.connections]);
+});
 
-/** 啟動 CR-04 FlowEngine 監聽（watch + debounce 150ms） */
-useFlowEngine();
+/**
+ * 提供可追蹤的拓撲來源，讓兩個監聽器每次都讀取最新快照。
+ * @returns 目前正式畫布的格子拓撲
+ */
+const getTopology = () => topology.value;
+
+/** 供正式頁註冊偵測器並讀取警示。 */
+const validationStore = useValidationStore();
+/** 首次驗證會立即執行，因此先註冊正式頁的偵測器。 */
+validationStore.registerDetector(E001_deviceOverlap);
+validationStore.registerDetector(E004_missingInput);
+validationStore.registerDetector(E005_missingOutput);
+
+/** 驗證先同步更新警示，讓後續產耗計算讀到最新結果。 */
+useValidation(getTopology);
+/** 合併連續的拓撲與警示變動，使用最新快照重算。 */
+useFlowEngine(getTopology);
+
+/** 讀取引擎與兌換計算的結果，供右側總覽映射。 */
+const flowStore = useFlowStore();
+
+/** 將計算結果與警示轉成右欄的展示資料。 */
+const statsPanelProps = computed<StatsPanelProps>(() => {
+    /** 直接看畫布設備，讓清空時立即切換文案並將券數歸零。 */
+    const hasDevices = layoutStore.devices.length > 0;
+    return {
+        hasDevices,
+        power: { used: flowStore.totalPowerDemand, total: flowStore.totalPowerSupply },
+        products: flowStore.itemSummary.map((item) => ({
+            id: item.itemId,
+            name: item.name,
+            produce: item.produced,
+            consume: item.consumed,
+            profit: item.net,
+            /** 直接展開產耗，讓零淨值的中間物也看得到生產與消耗。 */
+            isExpanded: true,
+        })),
+        exchangeRate: hasDevices ? flowStore.deliveryTicketTotal : 0,
+        exchangeRates: flowStore.deliveryTicketRates.map(({ currency, rate }) => ({
+            currency,
+            label: currency === 'wuling' ? '武陵調度券' : '谷地調度券',
+            rate: hasDevices ? rate : 0,
+        })),
+        tips: validationStore.alerts.map(({ level, message }) => ({
+            type: level,
+            text: message,
+        })),
+    };
+});
 </script>
 
 <template>
@@ -144,7 +198,7 @@ useFlowEngine();
 
             <aside id="area-stats" class="area-stats" :class="{ 'is-collapsed': !statsOpen }">
                 <div class="area-stats__body">
-                    <StatsPanel />
+                    <StatsPanel v-bind="statsPanelProps" />
                 </div>
             </aside>
         </div>

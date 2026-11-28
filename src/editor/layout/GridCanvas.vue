@@ -60,6 +60,8 @@ interface Props {
     baseSize?: { w: number; h: number } | null;
     /** 容器計算的出界設備識別清單 */
     outsideDeviceIds?: readonly string[];
+    /** 有驗證警示的設備識別，供設備格子切換顏色。 */
+    readonly alertedDeviceIds?: ReadonlySet<string>;
 }
 
 /** 單一設備交給 DeviceShape 的外形尺寸（格） */
@@ -322,6 +324,15 @@ function pipelinePath(waypoints: DeepReadonly<Pipeline['waypoints']>): string {
                             :height="deviceSizes.get(device.id)!.height * props.cellSize"
                             class="pointer-events-none fill-sky-400"
                             fill-opacity="0.25"
+                        />
+                        <!-- 有驗證警示時疊一層半透明紅色遮罩，沿用 #84 的設備標紅 -->
+                        <rect
+                            v-if="props.alertedDeviceIds?.has(device.id)"
+                            data-testid="device-alert-mask"
+                            :width="deviceSizes.get(device.id)!.width * props.cellSize"
+                            :height="deviceSizes.get(device.id)!.height * props.cellSize"
+                            class="pointer-events-none fill-red-500"
+                            fill-opacity="0.35"
                         />
                     </g>
                     <text
