@@ -1,5 +1,5 @@
 /**
- * blueprintFile 純函式測試（W1109-Z1）
+ * blueprintIo 純函式測試（W1109-Z1）
  *
  * 覆蓋：
  *   - round-trip（序列化再解析得到等值 LayoutSnapshot）
@@ -12,11 +12,12 @@
  *   - rotation 為 5（不合法）被拒絕
  *   - waypoints 只有 1 點被拒絕
  *   - media 為不合法值被拒絕
+ *   - 座標為小數被拒絕（要求整數格）
  *   - 完全不是物件（null / string / number）被拒絕
  */
 
 import { describe, it, expect } from 'vitest';
-import { serializeBlueprint, parseBlueprint } from '@/utils/layout/blueprintFile';
+import { serializeBlueprint, parseBlueprint } from '@/utils/layout/blueprintIo';
 import type { LayoutSnapshot } from '@/types/layout';
 
 // ─── fixture ──────────────────────────────────────────────────────────────────
@@ -243,6 +244,42 @@ describe('parseBlueprint — 欄位缺失或型別錯誤', () => {
                     waypoints: [
                         { x: 0, y: 0, z: 0 },
                         { x: 1, y: 0, z: 0 },
+                    ],
+                },
+            ],
+        });
+
+        expect(result.ok).toBe(false);
+    });
+
+    it('設備座標為小數 → 拒絕', () => {
+        const result = parseBlueprint({
+            version: 2,
+            devices: [
+                {
+                    id: 'd1',
+                    machineType: 'splitter',
+                    position: { x: 0.5, y: 0, z: 0 },
+                    rotation: 0,
+                },
+            ],
+            pipelines: [],
+        });
+
+        expect(result.ok).toBe(false);
+    });
+
+    it('管線 waypoint 座標為小數 → 拒絕', () => {
+        const result = parseBlueprint({
+            version: 2,
+            devices: [],
+            pipelines: [
+                {
+                    id: 'p1',
+                    media: 'belt',
+                    waypoints: [
+                        { x: 0, y: 1.5, z: 0 },
+                        { x: 1, y: 1.5, z: 0 },
                     ],
                 },
             ],

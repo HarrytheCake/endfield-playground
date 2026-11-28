@@ -37,17 +37,23 @@ export function serializeBlueprint(snapshot: LayoutSnapshot, planId?: string): B
 
 /** parseBlueprint 成功時的回傳 */
 export interface ParseBlueprintOk {
+    /** 驗證通過標記 */
     ok: true;
+    /** 解析並剝除外殼後的佈局快照 */
     snapshot: LayoutSnapshot;
+    /** 所屬計畫 UUID（若檔案有帶） */
     planId?: string;
 }
 
 /** parseBlueprint 失敗時的回傳 */
 export interface ParseBlueprintError {
+    /** 驗證失敗標記 */
     ok: false;
+    /** 給使用者或呼叫方的錯誤說明 */
     error: string;
 }
 
+/** parseBlueprint 的聯合回傳型別 */
 export type ParseBlueprintResult = ParseBlueprintOk | ParseBlueprintError;
 
 /**
@@ -61,7 +67,7 @@ export type ParseBlueprintResult = ParseBlueprintOk | ParseBlueprintError;
  * @param data `JSON.parse()` 的結果（型別為 `unknown`）
  */
 export function parseBlueprint(data: unknown): ParseBlueprintResult {
-    // ── 先攔 version 1（專用提示；D4 §4.3） ──────────────────────────────────
+    /** 先攔 version 1（專用提示；D4 §4.3） */
     if (
         typeof data === 'object' &&
         data !== null &&
@@ -74,11 +80,11 @@ export function parseBlueprint(data: unknown): ParseBlueprintResult {
         };
     }
 
-    // ── Zod 形狀驗證 ─────────────────────────────────────────────────────────
+    /** Zod 形狀驗證 */
     const result = blueprintSchema.safeParse(data);
 
     if (!result.success) {
-        // 把 Zod 的第一個 issue 轉為可讀訊息
+        /** 把 Zod 的第一個 issue 轉為可讀訊息 */
         const firstIssue = result.error.issues[0];
         const path = firstIssue.path.length > 0 ? ` (${firstIssue.path.join('.')})` : '';
         return {
@@ -87,7 +93,7 @@ export function parseBlueprint(data: unknown): ParseBlueprintResult {
         };
     }
 
-    // ── 剝掉 version，產出 LayoutSnapshot ────────────────────────────────────
+    /** 剝掉 version，產出 LayoutSnapshot */
     const { version: _, planId, devices, pipelines } = result.data;
 
     const snapshot: LayoutSnapshot = { devices, pipelines };

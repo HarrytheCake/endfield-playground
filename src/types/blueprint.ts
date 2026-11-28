@@ -11,14 +11,15 @@
  */
 
 import { z } from 'zod';
+import type { Pipeline, PlacedDevice } from '@/types/layout';
 
 // ─── 子 schema ────────────────────────────────────────────────────────────────
 
-/** 三維格子座標 */
+/** 三維格子座標（整數格） */
 const positionSchema = z.object({
-    x: z.number(),
-    y: z.number(),
-    z: z.number(),
+    x: z.number().int(),
+    y: z.number().int(),
+    z: z.number().int(),
 });
 
 /** 旋轉步數 0–3 */
@@ -75,3 +76,16 @@ export const blueprintSchema = z.object({
 
 /** 藍圖檔案格式（由 Zod schema 推導；不手寫 interface） */
 export type BlueprintFile = z.infer<typeof blueprintSchema>;
+
+// ─── 編譯期欄位一致性檢查 ───────────────────────────────────────────────────
+
+/** 兩個型別的欄位名稱必須完全相同；不同時編譯失敗，防止 schema 與型別漂移 */
+type SameKeys<A, B> = [Exclude<keyof A, keyof B> | Exclude<keyof B, keyof A>] extends [never]
+    ? true
+    : false;
+
+/** 確認 placedDeviceSchema 與 PlacedDevice 欄位完全一致 */
+export const deviceKeysMatch: SameKeys<z.infer<typeof placedDeviceSchema>, PlacedDevice> = true;
+
+/** 確認 pipelineSchema 與 Pipeline 欄位完全一致 */
+export const pipelineKeysMatch: SameKeys<z.infer<typeof pipelineSchema>, Pipeline> = true;

@@ -1,11 +1,11 @@
-# Blueprint JSON 匯出／匯入純函式（blueprintFile）實作記錄
+# Blueprint JSON 匯出／匯入純函式（blueprintIo）實作記錄
 
 | 項目 | 內容 |
 |------|------|
 | 工單代號 | [W1109-Z1](../work_dispatch/azure9572/1109/W1109-Z1_blueprint_slice.md) |
 | 對應規格 | [D4 最小藍圖 JSON 匯出／匯入（D4_blueprint_json_io.md）](../roadmap/detail/D4_blueprint_json_io.md) §4.1、§4.3、§4.6、§4.7 |
 | 主責人員 | azure9572 |
-| 交付檔案 | `src/types/blueprint.ts`<br>`src/utils/layout/blueprintFile.ts`<br>`src/__tests__/utils/layout/blueprintFile.test.ts`<br>`package.json`（新增 `zod` 依賴） |
+| 交付檔案 | `src/types/blueprint.ts`<br>`src/utils/layout/blueprintIo.ts`<br>`src/__tests__/utils/layout/blueprintIo.test.ts`<br>`package.json`（新增 `zod` 依賴） |
 
 ---
 
@@ -13,7 +13,7 @@
 
 會議（2026-11-08）把 JSON 匯入匯出移出 POC 驗收，定位為**加分切片**（不影響 11/29 門檻）。Store 已經有 `layoutStore.toSnapshot()` 與 `layoutStore.loadSnapshot(snapshot)`，缺的是**檔案外殼**：匯出時在 `LayoutSnapshot` 外面包上 `version: 2`（及選擇性的 `planId`），匯入時驗證 JSON 形狀，通過後剝掉外殼交給既有的 `loadSnapshot`。
 
-本任務目標為以 ≤2h 最小切片交付兩個純函式（`serializeBlueprint`、`parseBlueprint`）及 24 組單元測試。**不做**頂欄按鈕、不改 Navbar、不改 store 簽名。
+本任務目標為以 ≤2h 最小切片交付兩個純函式（`serializeBlueprint`、`parseBlueprint`）及 26 組單元測試。**不做**頂欄按鈕、不改 Navbar、不改 store 簽名。
 
 ---
 
@@ -183,12 +183,13 @@ flowchart TD
 
 ### 6.1 Zod Schema — `src/types/blueprint.ts`
 
-以 Zod 宣告子 schema 再組合為頂層 `blueprintSchema`：
+以 Zod 宣告子 schema 再組合為頂層 `blueprintSchema`，並以 `SameKeys` 在編譯期鎖死與 `PlacedDevice`、`Pipeline` 的欄位一致性：
 
 ```typescript
 import { z } from 'zod';
+import type { Pipeline, PlacedDevice } from '@/types/layout';
 
-const positionSchema = z.object({ x: z.number(), y: z.number(), z: z.number() });
+const positionSchema = z.object({ x: z.number().int(), y: z.number().int(), z: z.number().int() });
 const rotationSchema = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
 const portMediaSchema = z.union([z.literal('belt'), z.literal('pipe')]);
 
@@ -219,9 +220,15 @@ export const blueprintSchema = z.object({
 });
 
 export type BlueprintFile = z.infer<typeof blueprintSchema>;
+
+type SameKeys<A, B> = [Exclude<keyof A, keyof B> | Exclude<keyof B, keyof A>] extends [never]
+    ? true
+    : false;
+export const deviceKeysMatch: SameKeys<z.infer<typeof placedDeviceSchema>, PlacedDevice> = true;
+export const pipelineKeysMatch: SameKeys<z.infer<typeof pipelineSchema>, Pipeline> = true;
 ```
 
-### 6.2 純函式 — `src/utils/layout/blueprintFile.ts`
+### 6.2 純函式 — `src/utils/layout/blueprintIo.ts`
 
 ```typescript
 import type { LayoutSnapshot } from '@/types/layout';
@@ -280,9 +287,9 @@ export function parseBlueprint(data: unknown): ParseBlueprintResult {
 
 ## 7. 單元測試設計
 
-檔案路徑：`src/__tests__/utils/layout/blueprintFile.test.ts`
+檔案路徑：`src/__tests__/utils/layout/blueprintIo.test.ts`
 
-共 24 項測試案例，涵蓋 round-trip、匯出細節、版本拒絕、欄位錯誤、非物件輸入：
+共 26 項測試案例，涵蓋 round-trip、匯出細節、版本拒絕、欄位錯誤、小數座標拒絕、非物件輸入：
 
 | 編號 | 測試案例說明 | 預期結果 | 狀態 |
 |------|-------------|---------|------|
