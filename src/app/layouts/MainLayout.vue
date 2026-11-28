@@ -19,6 +19,7 @@ import { useFlowEngine } from '@/composables/useFlowEngine';
 import { useValidation } from '@/composables/useValidation';
 import { useDragScroll } from '@/composables/useDragScroll';
 import { E001_deviceOverlap } from '@/lib/validation/detectors/E001_deviceOverlap';
+import { E004_missingInput } from '@/lib/validation/detectors/E004_missingInput';
 import { E005_missingOutput } from '@/lib/validation/detectors/E005_missingOutput';
 import { toTopology } from '@/utils/layout/toTopology';
 
@@ -104,6 +105,7 @@ const getTopology = () => topology.value;
 const validationStore = useValidationStore();
 /** 首次驗證會立即執行，因此先註冊正式頁的偵測器。 */
 validationStore.registerDetector(E001_deviceOverlap);
+validationStore.registerDetector(E004_missingInput);
 validationStore.registerDetector(E005_missingOutput);
 
 /** 驗證先同步更新警示，讓後續產耗計算讀到最新結果。 */
