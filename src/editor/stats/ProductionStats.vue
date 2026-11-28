@@ -1,25 +1,8 @@
 <script setup lang="ts">
-import { computed, provide, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useFlowStore } from '@/store/flowStore';
 import { useEditorStore } from '@/store/editorStore';
-import { useLayoutStore } from '@/store/layoutStore';
-import { useValidationStore } from '@/store/validationStore';
-import { E001_deviceOverlap } from '@/lib/validation/detectors/E001_deviceOverlap';
-import { E005_missingOutput } from '@/lib/validation/detectors/E005_missingOutput';
-import { statsOverviewKey, type PowerData, type SingleProductDetail } from '@/app/StatsPanel/types';
-import { layoutTopologyKey, toTopology } from '@/utils/layout/toTopology';
-
-/** 正式右欄使用現行展示面板；省略時保留舊 Inspector 的完整統計畫面。 */
-const props = defineProps<{
-    /** 是否以現行右欄總覽呈現；預設 false 以相容舊 Inspector 呼叫端。 */
-    overview?: boolean;
-}>();
-
-/** 正式畫布的設備來源，空狀態不依賴引擎是否已有摘要。 */
-const layoutStore = useLayoutStore();
-/** 供展示層區分無設備與有設備但無摘要；不由 products 長度推定。 */
-const hasDevices = computed(() => layoutStore.devices.length > 0);
 
 /** FlowEngine 計算結果 store：本面板所有統計數字的資料來源 */
 const flowStore = useFlowStore();
@@ -38,71 +21,9 @@ const {
     ticketRates,
     ticketOutput,
     ticketTotal,
-    deliveryTicketTotal,
-    deliveryTicketRates,
     warehouseCapacity,
     warehouseEstimates,
 } = storeToRefs(flowStore);
-
-/** 映射自動交付券數；空畫布立即歸零，避免顯示等待引擎更新的舊值。 */
-const exchangeRate = computed(() => (hasDevices.value ? deliveryTicketTotal.value : 0));
-
-/** 補上各券種的顯示名稱；清空設備時立即歸零，避免短暫顯示舊數字。 */
-const exchangeRates = computed(() =>
-    deliveryTicketRates.value.map(({ currency, rate }) => ({
-        currency,
-        label: currency === 'wuling' ? '武陵調度券' : '谷地調度券',
-        rate: hasDevices.value ? rate : 0,
-    })),
-);
-
-/** 僅映射引擎的耗電／供電結果，不提供供電設定輸入。 */
-const power = computed<PowerData>(() => ({
-    used: totalPowerDemand.value,
-    total: totalPowerSupply.value,
-}));
-
-/** 僅映射展示欄位，保留中間物與零淨值，不在容器重算產耗。 */
-const products = computed<SingleProductDetail[]>(() =>
-    itemSummary.value.map((item) => ({
-        id: item.itemId,
-        name: item.name,
-        produce: item.produced,
-        consume: item.consumed,
-        profit: item.net,
-        /** 正式產線直接顯示產出與消耗，避免零淨值讓使用者誤以為沒有產能。 */
-        isExpanded: true,
-    })),
-);
-
-/** 正式編輯器插槽使用即時拓撲與統計；舊 Inspector 維持獨立渲染。 */
-if (props.overview) {
-    /** 讓總覽與既有驗證共用警示來源。 */
-    const validationStore = useValidationStore();
-    /** 內層編輯器的驗證會立即執行，因此先掛上正式頁使用的偵測器。 */
-    validationStore.registerDetector(E001_deviceOverlap);
-    validationStore.registerDetector(E005_missingOutput);
-    /** 共用畫布快照，讓驗證與引擎處理相同的設備與連線。 */
-    const topology = computed(() => {
-        const { devices, pipelines } = layoutStore.toSnapshot();
-        return toTopology(devices, pipelines, [...layoutStore.connections]);
-    });
-    provide(layoutTopologyKey, () => topology.value);
-    provide(
-        statsOverviewKey,
-        computed(() => ({
-            hasDevices: hasDevices.value,
-            power: power.value,
-            products: products.value,
-            exchangeRate: exchangeRate.value,
-            exchangeRates: exchangeRates.value,
-            tips: validationStore.alerts.map(({ level, message }) => ({
-                type: level,
-                text: message,
-            })),
-        })),
-    );
-}
 
 /** 解構 flowStore 的 action，供調度券兌換率與倉庫容量輸入框直接呼叫 */
 const { setTicketRate, setWarehouseCapacity } = flowStore;
@@ -298,8 +219,7 @@ function applyPlanRates(): void {
 </script>
 
 <template>
-    <slot v-if="props.overview" />
-    <div v-else class="space-y-4 text-sm text-zinc-200">
+    <div class="space-y-4 text-sm text-zinc-200">
         <!-- G2：整體電力統計 -->
         <section>
             <h4 class="mb-2 text-xs font-semibold tracking-wide text-zinc-400 uppercase">

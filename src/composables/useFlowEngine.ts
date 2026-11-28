@@ -41,8 +41,8 @@ import { useEditorStore } from '@/store/editorStore';
 import { useFlowStore } from '@/store/flowStore';
 import { useValidationStore } from '@/store/validationStore';
 import type { FactoryNode, FactoryEdge } from '@/types/graph';
-import { layoutTopologyKey, type TopologyResult } from '@/utils/layout/toTopology';
-import { hasInjectionContext, inject, watch } from 'vue';
+import type { TopologyResult } from '@/utils/layout/toTopology';
+import { watch } from 'vue';
 import { useTimeoutFn } from '@vueuse/core';
 
 // ─── 內部工具 ─────────────────────────────────────────────────────────────────
@@ -1396,27 +1396,26 @@ export async function runFlowEngine(topology?: TopologyResult): Promise<void> {
  * useFlowEngine — Vue composable 入口。
  *
  * 在元件內呼叫一次即可啟動監聽（建議在 MainLayout.vue 的 setup 處呼叫）。  \
- * 為了讓 FlowEngine 能用到最新的 validation 結果，**請先呼叫 `useValidation()` 再呼叫本函式**。
+ * 為了讓 FlowEngine 能用到最新的 validation 結果，請先以同一來源呼叫 `useValidation`。
  *
  * 監聽策略：
- *   - 監聽目標：指定或由正式編輯器提供的拓撲來源，其餘入口沿用 editorStore；同時監聽 validationStore.alerts
+ *   - 監聽目標：呼叫端指定的拓撲，省略時沿用 editorStore；同時監聽 validationStore.alerts
  *   - `immediate: true`：setup 時排程一次全量計算
  *   - `deep: true`：捕捉節點內部變動（配方更改、旋轉等）
  *   - 可重啟的 150ms 計時器合併連續操作，scope 結束時自動取消，避免離頁後覆寫結果
  *
- * @param getTopology 響應式拓撲 getter；與 useValidation 共用同一來源
+ * @param getTopology 可選的響應式拓撲 getter；與 useValidation 共用同一來源
  * @returns 使用同一來源的手動重算入口
  *
  * @example
  * // MainLayout.vue
- * useValidation()
- * useFlowEngine()
+ * useValidation(getTopology)
+ * useFlowEngine(getTopology)
  */
 export function useFlowEngine(getTopology?: () => TopologyResult) {
     /** 舊頁面不傳來源時才讀 editorStore；正式頁不監聽舊 mock 資料。 */
     const readTopology =
         getTopology ??
-        (hasInjectionContext() ? inject(layoutTopologyKey, undefined) : undefined) ??
         (() => {
             const editorStore = useEditorStore();
             return { nodes: editorStore.nodes, edges: editorStore.edges };

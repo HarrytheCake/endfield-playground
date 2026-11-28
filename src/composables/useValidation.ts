@@ -18,28 +18,25 @@
  * useFlowEngine()
  */
 
-import { hasInjectionContext, inject, watch } from 'vue';
+import { watch } from 'vue';
 import { useEditorStore } from '@/store/editorStore';
 import { useCanvasStore } from '@/store/canvasStore';
 import { useValidationStore } from '@/store/validationStore';
 import { resolveMachineDef } from '@/data/machines';
 import type { ValidationContext } from '@/types/validation';
-import { layoutTopologyKey, type TopologyResult } from '@/utils/layout/toTopology';
+import type { TopologyResult } from '@/utils/layout/toTopology';
 
 /**
  * 啟動驗證監聽。  \
  * 元件生命週期結束時 Vue 會自動清理本 composable 註冊的 watcher。
  *
- * @param getTopology 可選的響應式格子拓撲來源；正式編輯器提供預設值，其餘入口沿用 editorStore 的像素換算
+ * @param getTopology 呼叫端可指定響應式格子拓撲；省略時沿用 editorStore 的像素換算
  * @returns 暴露 `runValidation()` 供外部手動觸發（如 dev 測試頁、單元測試）
  */
 export function useValidation(getTopology?: () => TopologyResult) {
-    /** 明確指定的來源優先，其次使用正式編輯器提供的格子拓撲。 */
-    const readGridTopology =
-        getTopology ?? (hasInjectionContext() ? inject(layoutTopologyKey, undefined) : undefined);
     /** 舊入口保留像素資料；指定格子拓撲時不建立舊 editorStore。 */
     const readTopology =
-        readGridTopology ??
+        getTopology ??
         (() => {
             const editorStore = useEditorStore();
             return { nodes: editorStore.nodes, edges: editorStore.edges };
@@ -62,7 +59,7 @@ export function useValidation(getTopology?: () => TopologyResult) {
     function buildContext(): ValidationContext {
         /** 驗證與引擎各次執行均讀取最新資料，不保留初始化快照。 */
         const { nodes, edges } = readTopology();
-        if (readGridTopology) {
+        if (getTopology) {
             /** toTopology 已輸出格子座標，不能再次除以 gridSize。 */
             return {
                 devices: nodes,
@@ -110,7 +107,7 @@ export function useValidation(getTopology?: () => TopologyResult) {
     watch(readTopology, runValidation, {
         deep: true,
         immediate: true,
-        flush: readGridTopology ? 'sync' : 'pre',
+        flush: getTopology ? 'sync' : 'pre',
     });
 
     return {
