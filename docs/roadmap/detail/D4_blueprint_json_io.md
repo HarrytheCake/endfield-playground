@@ -8,8 +8,8 @@
 | 建議主責／備援 | azure（加分切片）／aaaaa 只改驗收範圍文字 |
 | 性質 | 純函式 |
 | 依賴 | [B2](./B2_placement_chain.md)、[C1](./C1_port_hit_and_draft.md)、[C2](./C2_add_connection_contract.md) |
-| 狀態 | `[~]` 純函式＋測試在 **[#95](https://github.com/dernoson/endfield-playground/pull/95) OPEN**。不擋 11/29 |
-| 最後更新 | **2026-11-23** |
+| 狀態 | `[~]` 純函式＋測試已隨 **[#95](https://github.com/dernoson/endfield-playground/pull/95) 合入（2026-11-29）**。無頂欄。不擋 POC，不標 `[x]` |
+| 最後更新 | **2026-12-01** |
 
 > **2026-11-23：** W1109 結算時無 PR；同日開 #95（MERGEABLE）。W1123＝先合 #95，再視情況非首要 L1。見 [W1123-Z1](../../work_dispatch/azure9572/1123/W1123-Z1_blueprint_then_l1.md)。
 
@@ -238,6 +238,9 @@ interface BlueprintFile {
 **未交頂替：** 無。這是驗收劇本第 7 步。若 11/22 未完成，最低限度提供「匯出」單向功能（讓成果不會遺失），匯入延到下一輪——但這會讓門檻降級，須在 11/22 會上明確記錄。
 
 ## 11. 開發日誌
+
+### 2026-12-01
+- #95 於 11-29 合入（含審查修正 `0091559`）。驗收 V6 過。頂欄仍無，步驟 7 維持加分
 
 ### 2026-11-23
 - [#95](https://github.com/dernoson/endfield-playground/pull/95) OPEN MERGEABLE（serialize／parse＋測試）。狀態 `[ ]`→`[~]`。頂欄仍未做、不擋 POC
