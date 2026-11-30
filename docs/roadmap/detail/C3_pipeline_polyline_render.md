@@ -8,8 +8,8 @@
 | 建議主責／備援 | 幾何套用＝**toby（W1018 加分）**；視覺元件＝shirone `PipelineShape`（**#68 已合**）／DeviceShape＝MBD（W1018） |
 | 性質 | 畫面（L3）＋L2 掛載 |
 | 依賴 | [C1](./C1_port_hit_and_draft.md)、[C2](./C2_add_connection_contract.md) |
-| 狀態 | `[~]` 幾何 #56、PipelineShape #68 已合；**`connectionWaypoints` 隨 #78 合入（10/31）**。§9 DoD 未逐條核對 |
-| 最後更新 | **2026-11-03** |
+| 狀態 | `[~]` 幾何 #56、PipelineShape #68 已合；**`connectionWaypoints` 隨 #78 合入（10/31）**。**2026-12-01：** 正式畫布仍畫 path，改掛見 W1130-H1。§9 DoD 未逐條核對 |
+| 最後更新 | **2026-12-01** |
 
 ---
 

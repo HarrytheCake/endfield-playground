@@ -2,10 +2,10 @@
 
 | meta | value |
 |------|-------|
-| version | **v3.26（2026-11-24；W1123 依主裁 11/24 修訂）** |
-| 本週區間 | **2026-11-23 → 2026-11-29**（[WEEK_20261123](./WEEK_20261123.md) **v1.1**） |
-| 上週區間 | 2026-11-09 → 2026-11-22（[WEEK_20261109](./WEEK_20261109.md) **v1.1**；已結算） |
-| 上游 | [ROADMAP_OUTLINE](../roadmap/ROADMAP_OUTLINE.md) **v1.29** |
+| version | **v3.27（2026-12-01；W1130 發出，驗收標竿延到 12/27）** |
+| 本週區間 | **2026-11-30 → 2026-12-06**（[WEEK_20261130](./WEEK_20261130.md) **v1.0**） |
+| 上週區間 | 2026-11-23 → 2026-11-29（[WEEK_20261123](./WEEK_20261123.md) **v1.1**；已結算） |
+| 上游 | [ROADMAP_OUTLINE](../roadmap/ROADMAP_OUTLINE.md) **v1.31** |
 
 ---
 
@@ -13,46 +13,46 @@
 
 | 你想知道 | 打開 |
 |----------|------|
-| **我這週要交什麼** | 下表 **1123** |
-| 這週全隊／驗收 | [WEEK_20261123.md](./WEEK_20261123.md) |
-| **檔案鎖** | [WEEK_20261123.md](./WEEK_20261123.md) §2.2 |
+| **我這週要交什麼** | 下表 **1130** |
+| 這週全隊／驗收 | [WEEK_20261130.md](./WEEK_20261130.md) |
+| **檔案鎖** | [WEEK_20261130.md](./WEEK_20261130.md) §2.2 |
 | L1 API／詞彙 | [`/dev/l1-contract-lab`](../aaaaa/dev/USAGE_l1_contract_lab.md)、[LAB 指南](./aaaaa/1018/LAB_l1_contract_guide.md) |
 
-### 本週（11/23–11/29｜M4；11/22 主裁）
+### 本週（11/30–12/06｜驗收延長後的第一週）
 
 | code | 工單 | 一句話 |
 |------|------|--------|
-| [toby](./toby/1123/) | [T1](./toby/1123/W1123-T1_merge_pr84.md) | 合 #84（只修職責小問題）；陪 harry 看對位 |
-| [harry](./harry/1123/) | [H1](./harry/1123/W1123-H1_device_shape_on_canvas.md) | 縮為一處：一般設備改掛 `DeviceShape` |
-| [paper](./paper/1123/) | [P1](./paper/1123/W1123-P1_left_panel_with_shirone.md) | 左欄稿，與 shirone 群組合議 |
-| [shirone](./shirone/1123/) | [S1](./shirone/1123/W1123-S1_machine_card_new.md) | 與 paper 合議後做左側設備視窗 |
-| [goodmorning](./goodmorning/1123/) | [G1](./goodmorning/1123/W1123-G1_l3_free.md) | 改派：`PipelineShape` 擁塞外觀 |
-| [MBD](./MBD/1123/) | [M1](./MBD/1123/W1123-M1_l3_free.md) | 改派：供電樁核對（虛線已在 master） |
-| [azure9572](./azure9572/1123/) | [Z1](./azure9572/1123/W1123-Z1_blueprint_then_l1.md) | 先收 #95，再視情況非首要 L1 |
-| [aaaaa](./aaaaa/1123/) | [A0](./aaaaa/1123/W1123-A0_d5_rehearsal.md) | D5 劇本對齊現行 POC |
-| [dernoson](./dernoson/1123/) | [D0](./dernoson/1123/W1123-D0_gate.md) | 守閘；#84 優先 |
+| [aaaaa](./aaaaa/1130/) | [A0](./aaaaa/1130/W1130-A0_item_summary_and_recipe.md) | 源生產為無限；存貨口不算消耗；送出目前配方名稱 |
+| [toby](./toby/1130/) | [T1](./toby/1130/W1130-T1_stats_alerts_and_recipe.md) | 註冊 W001、傳配方名稱、總覽外框對齊頂欄 |
+| [harry](./harry/1130/) | [H1](./harry/1130/W1130-H1_canvas_zoom_delete_pipeline.md) | 滾輪、刪設備、管線改掛 PipelineShape、拿取後解除 |
+| [paper](./paper/1130/) | [P1](./paper/1130/W1130-P1_object_panel_style.md) | 一般物件資訊與取貨口兩張稿 |
+| [shirone](./shirone/1130/) | [S1](./shirone/1130/W1130-S1_object_panel_style.md) | 兩種物件資訊做成 PR |
+| [MBD](./MBD/1130/) | [M1](./MBD/1130/W1130-M1_device_icon_and_rotation.md) | 設備讀 webp，並依 rotation 轉動 |
+| [goodmorning](./goodmorning/1130/) | [G1](./goodmorning/1130/W1130-G1_logistics_icons.md) | 物流卡片補圖 |
+| [dernoson](./dernoson/1130/) | [D0](./dernoson/1130/W1130-D0_gate.md) | 守閘 |
+| [azure9572](./azure9572/1130/) | [Z0](./azure9572/1130/W1130-Z0_pause.md) | 本週不派新功能 |
 | [casey](./casey/README.md) | — | **已退出，不再派工** |
 
-上週工單在各人的 `1109/`。
+上週工單在各人的 `1123/`。
 
 ---
 
 ## 1. 定案摘要（全員）
 
-1. **M4＝11/29。** 門檻句＝右側產耗＋警訊；旋轉／刪除只收底層；JSON 不進 POC
-2. **toby** 先合 #84，不要第二套右側
-3. **harry** 只接一般設備一處到 `GridCanvas`；**toby** 陪看對位
-4. **paper ↔ shirone** 群組合議左側設備視窗；不以誰先交為前提
-5. **goodmorning**：`PipelineShape` 擁塞；**MBD**：供電樁核對；不擋門檻
-6. **azure** 先 #95；合了再談非首要 L1
-7. **aaaaa** 更新 D5 勾選表；**dernoson** 守閘
+1. **驗收標竿＝2026-12-27。** 11/29 的程式條件已在 master，現場勾選未回寫，M4 不標全過
+2. **aaaaa** 只改產耗語意與配方名稱。右側怎麼畫由 toby 接
+3. **toby** 註冊已有的 W001，把配方名稱傳進卡片，並對齊總覽外框
+4. **harry** 接畫布：縮放、刪設備、管線樣式、拿取後解除。管線選取排 12/13
+5. **paper ↔ shirone** 做物件資訊與取貨口。稿未到，shirone 仍開工
+6. **MBD** 改 `DeviceShape` 的圖與旋轉。**goodmorning** 只補物流 webp
+7. **azure** 本週不派。**dernoson** 守閘
 8. **avery、casey** 不派工
 
 ---
 
 ## 2. 目錄
 
-`1123/`＝本週（11/23–11/29）；`1109/`／`1102/`／…＝封存。
+`1130/`＝本週（11/30–12/06）；`1123/`／`1109/`／…＝封存。
 
 ---
 
@@ -60,5 +60,5 @@
 
 | 檔 | 狀態 |
 |----|------|
-| WEEK_20261123 | **v1.1** |
-| ROADMAP_OUTLINE | **v1.29** |
+| WEEK_20261130 | **v1.0** |
+| ROADMAP_OUTLINE | **v1.31** |

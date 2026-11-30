@@ -8,8 +8,8 @@
 | 建議主責／備援 | **本週切片＝toby**（[W1123-T1](../../work_dispatch/toby/1123/W1123-T1_merge_pr84.md)）。整項備援 aaaaa |
 | 性質 | 接線 ＋ 畫面 |
 | 依賴 | [B2](./B2_placement_chain.md)、[C1](./C1_port_hit_and_draft.md)、[C5](./C5_source_primary_output.md) |
-| 狀態 | `[~]`；**[#84](https://github.com/dernoson/endfield-playground/pull/84) OPEN MERGEABLE**，尚未合入 master |
-| 最後更新 | **2026-11-23** |
+| 狀態 | `[~]`；**[#84](https://github.com/dernoson/endfield-playground/pull/84) 已合（2026-11-28）**。空狀態文案尚未逐條對齊 §4.2。**2026-12-01：** 源生產與存貨口消耗的語意見 [W1130-A0](../../work_dispatch/aaaaa/1130/W1130-A0_item_summary_and_recipe.md) |
+| 最後更新 | **2026-12-01** |
 
 ---
 
@@ -128,6 +128,10 @@ FlowEngine 完整、`flowStore` 完整、`ItemSummaryTable.vue` 存在、`MainLa
 **未交頂替：** 無。這是 11/29 門檻的核心，也是 [D5](./D5_acceptance_rehearsal.md) 驗收劇本第 4 步。
 
 ## 11. 開發日誌
+
+### 2026-12-01
+- W1123 結算：[#84](https://github.com/dernoson/endfield-playground/pull/84) 於 11-28 合入。驗收 V1 過（master 有產耗＋警示）
+- §9 空狀態四種文案仍未逐條勾完，狀態維持 `[~]`
 
 ### 2026-11-23
 - W1109 結算：#84 已可合（MERGEABLE），內含產耗／電力／調度券與警示；**尚未合入**
