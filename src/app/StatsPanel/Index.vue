@@ -65,7 +65,7 @@ useEventListener(window, 'touchend', stopDrag);
     <div
         data-figma-id="2302:81"
         data-figma-name="Production Overview"
-        class="relative isolate flex h-full w-[333px] shrink-0 flex-col overflow-hidden [font-family:'HarmonyOS_Sans_TC',sans-serif]"
+        class="relative isolate flex h-full w-[333px] shrink-0 flex-col overflow-hidden [font-family:'HarmonyOS_Sans_TC',sans-serif] "
     >
         <!-- 固定頂部名稱標籤（左凸 13px，故外框寬 333） -->
         <HeaderLabel />
@@ -94,7 +94,7 @@ useEventListener(window, 'touchend', stopDrag);
             <div
                 data-figma-id="3312:114"
                 data-figma-name="bar"
-                class="relative z-10 -mt-[5px] -mb-[1px] h-[6px] w-full shrink-0 cursor-row-resize select-none"
+                class="relative z-10 -mt-[5px] -mb-[1px] h-[6px] w-full shrink-0 cursor-row-resize select-none "
                 title="上下拖動調整統計與Tips區域高度"
                 @mousedown="startDrag"
                 @touchstart.passive="startDrag"
