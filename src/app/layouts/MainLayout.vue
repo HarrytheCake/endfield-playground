@@ -21,6 +21,7 @@ import { useDragScroll } from '@/composables/useDragScroll';
 import { E001_deviceOverlap } from '@/lib/validation/detectors/E001_deviceOverlap';
 import { E004_missingInput } from '@/lib/validation/detectors/E004_missingInput';
 import { E005_missingOutput } from '@/lib/validation/detectors/E005_missingOutput';
+import { W001_unmatchedMaterial } from '@/lib/validation/detectors/W001_unmatchedMaterial';
 import { toTopology } from '@/utils/layout/toTopology';
 
 /** 正式畫布的設備與連線來源，也供左側面板依選取 ID 查找設備。 */
@@ -107,6 +108,7 @@ const validationStore = useValidationStore();
 validationStore.registerDetector(E001_deviceOverlap);
 validationStore.registerDetector(E004_missingInput);
 validationStore.registerDetector(E005_missingOutput);
+validationStore.registerDetector(W001_unmatchedMaterial);
 
 /** 驗證先同步更新警示，讓後續產耗計算讀到最新結果。 */
 useValidation(getTopology);
