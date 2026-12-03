@@ -223,9 +223,8 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
 }
 
 .area-navbar {
-    height: 56px;
     flex-shrink: 0;
-    border-bottom: 1px solid #27272a;
+    background-color: var(--ui-bg);
 }
 
 .area-workspace {
@@ -233,6 +232,7 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
     flex: 1;
     min-height: 0;
     min-width: 0;
+    container-type: inline-size;
 }
 
 /*
@@ -245,12 +245,22 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
     flex: 1;
     min-height: 0;
     min-width: 0;
-    overflow: hidden;
+    clip-path: inset(0);
 }
 
 .area-canvas {
     position: absolute;
     inset: 0;
+}
+
+/* 畫布補到總覽主體左緣，保留標籤左凸的 13px 與外框線 1px。 */
+.area-stage:has(+ .area-stats:not(.is-collapsed)) {
+    clip-path: inset(0 -14px 0 0);
+}
+
+/* 多延伸 8px，讓畫布右側圓角落在裁切範圍以外。 */
+.area-stage:has(+ .area-stats:not(.is-collapsed)) .area-canvas {
+    right: -22px;
 }
 
 /*
@@ -280,9 +290,10 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
  */
 .area-toolbar-dock {
     position: absolute;
-    right: 0;
     bottom: 0;
     left: 0;
+    /* 工具列維持工作區寬度，由右欄所在的邊界裁切。 */
+    width: 100cqw;
     z-index: 20;
     pointer-events: none;
 }
@@ -296,12 +307,13 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
 
 /* 寬度＝StatsPanel 設計寬 333px（主體 320＋標籤左凸 13）＋左邊框 1px */
 .area-stats {
+    position: relative;
     width: 334px;
     flex-shrink: 0;
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
-    border-left: 1px solid #27272a;
+    border-left: 1px solid transparent;
     transition: width 150ms ease;
 }
 
