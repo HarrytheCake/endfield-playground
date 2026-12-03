@@ -27,6 +27,12 @@ import { toTopology } from '@/utils/layout/toTopology';
 /** 正式畫布的設備與連線來源，也供左側面板依選取 ID 查找設備。 */
 const layoutStore = useLayoutStore();
 
+/** 供左右面板讀取引擎結果；A0 合入前，配方名稱欄位可能尚未提供。 */
+const flowStore: ReturnType<typeof useFlowStore> & {
+    /** 以設備實例 ID 索引引擎已匹配的配方名稱。 */
+    deviceRecipeLabels?: ReadonlyMap<string, string>;
+} = useFlowStore();
+
 /**
  * 目前選中的設備實例 id，`null` 表示未選取。  \
  * 同時供左側面板與 LayoutView 旋轉入口使用；單選身分仍由此處保存，透過 prop 傳給畫布。
@@ -59,7 +65,7 @@ const selectedDevice = computed<PlacedDevice | null>(
 /**
  * 選中設備轉成 MachineCard 的 props；找不到設備或機器定義時為 `null`，面板隨之隱藏。  \
  * 尺寸取目前旋轉後的顯示長寬。
- * `selectedRecipe` 不給：正式頁沒有指定配方，配方由引擎依實際輸入判斷，卡片顯示佔位符號。
+ * 目前配方取自引擎的匹配結果，缺少名稱時由卡片顯示佔位符號。
  */
 const selectedMachineCard = computed<MachineCardProps | null>(() => {
     const device = selectedDevice.value;
@@ -68,6 +74,8 @@ const selectedMachineCard = computed<MachineCardProps | null>(() => {
     if (!machine) return null;
     /** 與畫布共用旋轉後尺寸，避免選取面板仍顯示旋轉前長寬。 */
     const display = resolveDisplayGrid(machine.width, machine.height, device.rotation);
+    /** 使用設備實例 ID，以區分同機型各自匹配到的配方。 */
+    const selectedRecipe = flowStore.deviceRecipeLabels?.get(device.id);
     return {
         id: device.id,
         name: machine.name,
@@ -77,6 +85,7 @@ const selectedMachineCard = computed<MachineCardProps | null>(() => {
         /** 沒有機器圖的機型為 undefined，卡片改用內建占位圖 */
         iconUrl: getMachineIconUrl(machine.id),
         formulas: toMachineCardFormulas(machine, device.machineMode),
+        ...(selectedRecipe ? { selectedRecipe } : {}),
     };
 });
 
@@ -114,9 +123,6 @@ validationStore.registerDetector(W001_unmatchedMaterial);
 useValidation(getTopology);
 /** 合併連續的拓撲與警示變動，使用最新快照重算。 */
 useFlowEngine(getTopology);
-
-/** 讀取引擎與兌換計算的結果，供右側總覽映射。 */
-const flowStore = useFlowStore();
 
 /** 將計算結果與警示轉成右欄的展示資料。 */
 const statsPanelProps = computed<StatsPanelProps>(() => {
