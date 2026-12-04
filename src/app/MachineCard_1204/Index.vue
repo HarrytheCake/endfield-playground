@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue';
 import { useDragScroll } from '@/composables/useDragScroll';
 import RecipeRow from './RecipeRow.vue';
+import DepotTakeList from './DepotTakeList.vue';
+import DepotSaveList from './DepotSaveList.vue';
 import missingImage from './missing.png';
 import type { MachineCardEmits, MachineCardProps } from './types';
 
@@ -9,8 +11,8 @@ import type { MachineCardEmits, MachineCardProps } from './types';
 const DEFAULT_HEIGHT = 686;
 /** 向下拉伸可縮到的最小高度；最大高度為面板頂端到視窗底部 */
 const MIN_HEIGHT = 400;
-/** 上半部「輸入物品」最多顯示的行數，超過的以「…」表示 */
-const MAX_INPUT_LINES = 3;
+/** 上半部輸入／輸出物品最多顯示的行數，超過的以「…」表示 */
+const MAX_ITEM_LINES = 3;
 
 const props = defineProps<MachineCardProps>();
 const emit = defineEmits<MachineCardEmits>();
@@ -33,13 +35,17 @@ const currentRecipeText = computed(() => {
     return recipe.duration === undefined ? recipe.name : `${recipe.name}(${recipe.duration}s)`;
 });
 
-const inputLines = computed(() => {
-    const items = regular.value?.inputItems ?? [];
-    if (items.length === 0) return ['-'];
-    if (items.length <= MAX_INPUT_LINES) return items;
-    const lines = items.slice(0, MAX_INPUT_LINES);
-    lines[MAX_INPUT_LINES - 1] += '…';
-    return lines;
+/** 上半部物品欄：取貨口顯示輸出物品，其餘顯示輸入物品；超過行數上限時最後一行加「…」 */
+const itemField = computed(() => {
+    const [label, items] =
+        props.type === 'depot-take'
+            ? ['輸出物品', props.outputItems]
+            : ['輸入物品', props.inputItems];
+    if (items.length === 0) return { label, lines: ['-'] };
+    if (items.length <= MAX_ITEM_LINES) return { label, lines: items };
+    const lines = items.slice(0, MAX_ITEM_LINES);
+    lines[MAX_ITEM_LINES - 1] += '…';
+    return { label, lines };
 });
 
 /** 白線下箭頭：收起上半部資訊，讓可用配方一覽往上展開 */
@@ -90,21 +96,23 @@ function onResizeEnd(): void {
                 <dt>耗電量</dt>
                 <dd>{{ power }}kW</dd>
             </div>
-            <template v-if="regular">
-                <div class="info-field">
-                    <dt>目前配方</dt>
-                    <dd>{{ currentRecipeText }}</dd>
-                </div>
-                <div class="info-field">
-                    <dt>輸入物品</dt>
-                    <dd>
-                        <span v-for="(line, index) in inputLines" :key="index">{{ line }}</span>
-                    </dd>
-                </div>
-            </template>
+            <div v-if="regular" class="info-field">
+                <dt>目前配方</dt>
+                <dd>{{ currentRecipeText }}</dd>
+            </div>
+            <div class="info-field">
+                <dt>{{ itemField.label }}</dt>
+                <dd>
+                    <span v-for="(line, index) in itemField.lines" :key="index">{{ line }}</span>
+                </dd>
+            </div>
         </dl>
 
-        <section v-if="regular" class="recipes" :class="{ expanded: infoCollapsed }">
+        <section
+            v-if="props.type === 'regular'"
+            class="recipes"
+            :class="{ expanded: infoCollapsed }"
+        >
             <button
                 type="button"
                 class="info-toggle"
@@ -122,6 +130,15 @@ function onResizeEnd(): void {
                     @click="emit('select-recipe', recipe, index)"
                 />
             </div>
+        </section>
+        <section v-else-if="props.type === 'depot-take'" class="depot">
+            <DepotTakeList
+                :items="props.items"
+                @select="(item, index) => emit('select-item', item, index)"
+            />
+        </section>
+        <section v-else class="depot">
+            <DepotSaveList :items="props.savingItems" />
         </section>
 
         <!-- 收縮面板箭頭：位於面板高度 50%，目前僅顯示不觸發事件 -->
@@ -237,6 +254,16 @@ function onResizeEnd(): void {
 
 .recipes.expanded {
     top: 63px;
+}
+
+/* 倉庫取貨／存貨口下半部的框（設計稿 x9～445），內容由各自元件排版 */
+.depot {
+    position: absolute;
+    top: 188px;
+    left: 6px;
+    right: 6px;
+    bottom: 14px;
+    border-top: 1px solid #dadada;
 }
 
 /* 白線正下方置中的白色小箭頭：朝上表示可收起上半部，收起後朝下 */

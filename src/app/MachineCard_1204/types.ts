@@ -86,8 +86,8 @@ export interface DepotSaveMachineCardProps extends MachineCardBaseProps {
     type: 'depot-save';
     /** 上半部「輸入物品」列表（每筆為已格式化字串，如 `'紫晶礦(30/s)'`） */
     inputItems: string[];
-    /** 下半部顯示目前正在存入倉庫的物品；閒置未存入時可為 `null` 或省略 */
-    savingItem?: DepotItem | null;
+    /** 下半部顯示目前正在存入倉庫的物品；閒置未存入時為空陣列 */
+    savingItems: DepotItem[];
 }
 
 /**

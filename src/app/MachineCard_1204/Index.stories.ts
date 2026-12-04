@@ -69,3 +69,49 @@ export const Empty: Story = {
         recipes: [{ ...shortRecipe, duration: undefined }],
     },
 };
+
+/** 取貨口：選取的物品置頂且菱形亮起；搜尋列依名稱篩選，無結果時清單留空 */
+export const DepotTake: Story = {
+    name: '倉庫取貨口',
+    args: {
+        type: 'depot-take',
+        name: '倉庫取貨口',
+        power: 10,
+        outputItems: ['藍鐵瓶-液化重息壤'],
+        items: [
+            { name: '唐貓礦' },
+            { name: '唐貓纖維' },
+            { name: '精煉唐貓礦', selected: true },
+            { name: '精煉唐貓石' },
+            { name: '藍鐵瓶-液化重唐貓' },
+            { name: '超級唐重唐貓' },
+            { name: '唐貓石' },
+            { name: 'Amethyst Ore' },
+            { name: 'Ferrium Bottle' },
+        ],
+    },
+};
+
+/** 存貨口：列出正在存入的物品，點擊只切換樣式 */
+export const DepotSave: Story = {
+    name: '倉庫存貨口',
+    args: {
+        type: 'depot-save',
+        name: '倉庫存貨口',
+        power: 10,
+        inputItems: ['藍鐵瓶-液化重息壤', '唐貓礦', '精緻唐貓石'],
+        savingItems: [{ name: '藍鐵瓶' }, { name: '唐貓礦' }, { name: '精緻唐貓石' }],
+    },
+};
+
+/** 存貨口閒置：沒有正在存入的物品 */
+export const DepotSaveIdle: Story = {
+    name: '邊界：存貨口閒置',
+    args: {
+        type: 'depot-save',
+        name: '倉庫存貨口',
+        power: 0,
+        inputItems: [],
+        savingItems: [],
+    },
+};
