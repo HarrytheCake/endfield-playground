@@ -1,5 +1,7 @@
 import type { FormulaItem } from '../../components/FormulaItem/types';
 
+export type { FormulaItem };
+
 /**
  * 機器卡片的三種模式類型。
  * - `regular`：一般加工機器（有配方列表與目前配方）
@@ -12,17 +14,15 @@ export type MachineCardType = 'regular' | 'depot-take' | 'depot-save';
  * 一般機器（Regular）下半部配方列表中的單筆配方資料。
  * 配方內的輸入與輸出物品直接複用 FormulaItem 元件規格。
  */
-export interface MachineRecipe {
-    /** 配方名稱 */
-    name: string;
+export interface Formula {
     /** 單次生產週期（秒），顯示於配方上方「週期{duration}s」；未提供時顯示 `-` */
     duration?: number;
     /** 配方所需的輸入物品列表 */
-    inputs: FormulaItem[];
+    input: FormulaItem[];
     /** 配方產出的輸出物品列表 */
-    outputs: FormulaItem[];
+    output: FormulaItem[];
     /** 是否為目前選取（即正在運行）的配方：置頂並標示「正在運作中」；單選由資料來源保證 */
-    selected?: boolean;
+    isRunning?: boolean;
 }
 
 /**
@@ -43,15 +43,17 @@ export interface DepotTakeItem extends DepotItem {
 }
 
 /**
- * 三種機器卡片共用的基礎屬性（標題、耗電量、機器圖片）。
+ * 三種機器卡片共用的基礎屬性（識別碼、標題、耗電量、機器圖片）。
  */
 export interface MachineCardBaseProps {
+    /** 機器唯一識別碼 */
+    id: string;
     /** 機器名稱，顯示於標題「已選取：{name}」 */
     name: string;
-    /** 耗電量（單位：kW），顯示於上半部「耗電量 {power} kW」 */
-    power: number;
-    /** 機器圖片網址或本地資源路徑；未提供時由元件內部 fallback 顯示紫黑缺失貼圖（src/assets/machines/missing.webp） */
-    image?: string;
+    /** 機器運行耗電量文字描述（例如「10kW」）；未提供時顯示 `-` */
+    power?: string;
+    /** 機器外觀展示圖片網址或本地資源路徑；未提供時由元件內部 fallback 顯示紫黑缺失貼圖（src/assets/machines/missing.webp） */
+    iconUrl?: string;
 }
 
 /**
@@ -65,7 +67,7 @@ export interface RegularMachineCardProps extends MachineCardBaseProps {
     /** 上半部「輸入物品」列表（每筆為已格式化字串，如 `'紫晶礦(30/s)'`） */
     inputItems: string[];
     /** 下半部可供選擇的配方列表（以各筆的 `selected` 標記目前選取項目） */
-    recipes: MachineRecipe[];
+    formulas: Formula[];
 }
 
 /**
@@ -105,7 +107,7 @@ export type MachineCardProps =
  */
 export interface MachineCardEmits {
     /** Regular 模式：點擊下半部配方時觸發，回傳點擊的配方資料與其於 `recipes` 中的索引 */
-    (e: 'select-recipe', recipe: MachineRecipe, index: number): void;
+    (e: 'select-recipe', recipe: Formula, index: number): void;
     /** Depot Take 模式：點擊下半部物品時觸發，回傳點擊的物品資料與其於 `items` 中的原始索引 */
     (e: 'select-item', item: DepotTakeItem, index: number): void;
 }

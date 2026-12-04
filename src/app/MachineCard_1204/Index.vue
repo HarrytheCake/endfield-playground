@@ -1,3 +1,7 @@
+<script lang="ts">
+export * from './types';
+</script>
+
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useDragScroll } from '@/composables/useDragScroll';
@@ -26,10 +30,10 @@ const regular = computed(() => (props.type === 'regular' ? props : null));
 
 /** 正在運行（selected）的配方置頂，其餘維持原順序；保留原始索引供事件回傳 */
 const orderedRecipes = computed(() => {
-    const entries = (regular.value?.recipes ?? []).map((recipe, index) => ({ recipe, index }));
+    const entries = (regular.value?.formulas ?? []).map((recipe, index) => ({ recipe, index }));
     return [
-        ...entries.filter(({ recipe }) => recipe.selected),
-        ...entries.filter(({ recipe }) => !recipe.selected),
+        ...entries.filter(({ recipe }) => recipe.isRunning),
+        ...entries.filter(({ recipe }) => !recipe.isRunning),
     ];
 });
 
@@ -92,12 +96,12 @@ function onResizeEnd(): void {
     <div ref="rootRef" class="machine-card" :style="{ height: `${height}px` }">
         <div class="title">已選取：{{ name }}</div>
 
-        <img class="machine-image" :src="image || missingImage" :alt="name" draggable="false" />
+        <img class="machine-image" :src="iconUrl || missingImage" :alt="name" draggable="false" />
 
         <dl class="info">
             <div class="info-field">
                 <dt>耗電量</dt>
-                <dd>{{ power }}kW</dd>
+                <dd>{{ power || '-' }}</dd>
             </div>
             <div v-if="regular" class="info-field">
                 <dt>目前配方</dt>

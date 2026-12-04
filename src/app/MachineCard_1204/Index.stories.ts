@@ -20,41 +20,39 @@ type Story = StoryObj<typeof meta>;
 export const Regular: Story = {
     name: '一般機器（運行配方置頂）',
     args: {
+        id: 'refinery',
         type: 'regular',
         name: '精煉爐',
-        image: refineryImage,
-        power: 10,
+        iconUrl: refineryImage,
+        power: '10kW',
         selectedRecipe: '形容詞重息壤(15s)',
         inputItems: ['紫晶礦(30/s)', '唐貓礦(30/s)'],
-        recipes: [
+        formulas: [
             {
-                name: '神秘重息壤',
                 duration: 15,
-                inputs: [
+                input: [
                     { name: '紫晶纖維', image: fiberImage, amount: 2 },
                     { name: '紫晶纖維', image: fiberImage, amount: 3 },
                 ],
-                outputs: [
+                output: [
                     { name: '紫晶纖維', image: fiberImage, amount: 1 },
                     { name: '紫晶纖維', image: fiberImage, amount: 4 },
                     { name: '藍鐵瓶-液化重息壤', image: fiberImage, amount: 2 },
                 ],
             },
             {
-                name: '紫晶纖維',
                 duration: 15,
-                inputs: [{ name: '紫晶礦', image: fiberImage, amount: 1 }],
-                outputs: [{ name: '紫晶纖維', image: fiberImage, amount: 1 }],
+                input: [{ name: '紫晶礦', image: fiberImage, amount: 1 }],
+                output: [{ name: '紫晶纖維', image: fiberImage, amount: 1 }],
             },
             {
-                name: '形容詞重息壤',
                 duration: 15,
-                selected: true,
-                inputs: [
+                isRunning: true,
+                input: [
                     { name: '紫晶纖維', image: fiberImage, amount: 2 },
                     { name: '紫晶纖維', image: fiberImage, amount: 3 },
                 ],
-                outputs: [
+                output: [
                     { name: '紫晶纖維', image: fiberImage, amount: 1 },
                     { name: '紫晶纖維', image: fiberImage, amount: 4 },
                     { name: '藍鐵瓶-液化重息壤', image: fiberImage, amount: 2 },
@@ -68,64 +66,59 @@ export const Regular: Story = {
 export const ManyInputsAndRecipes: Story = {
     name: '邊界：輸入物品超過三行、配方很多',
     args: {
+        id: 'refinery_long',
         type: 'regular',
         name: '名稱很長很長很長的精煉爐',
-        image: refineryImage,
-        power: 25,
+        iconUrl: refineryImage,
+        power: '25kW',
         inputItems: ['紫晶礦(30/s)', '唐貓礦(30/s)', '藍鐵礦(15/s)', '息壤(10/s)'],
-        recipes: [
+        formulas: [
             {
-                name: '紫晶纖維',
                 duration: 15,
-                inputs: [{ name: '紫晶礦', image: fiberImage, amount: 1 }],
-                outputs: [{ name: '紫晶纖維', image: fiberImage, amount: 1 }],
+                input: [{ name: '紫晶礦', image: fiberImage, amount: 1 }],
+                output: [{ name: '紫晶纖維', image: fiberImage, amount: 1 }],
             },
             {
-                name: '神秘重息壤',
                 duration: 15,
-                inputs: [
+                input: [
                     { name: '紫晶纖維', image: fiberImage, amount: 2 },
                     { name: '紫晶纖維', image: fiberImage, amount: 3 },
                 ],
-                outputs: [
+                output: [
                     { name: '紫晶纖維', image: fiberImage, amount: 1 },
                     { name: '紫晶纖維', image: fiberImage, amount: 4 },
                     { name: '藍鐵瓶-液化重息壤', image: fiberImage, amount: 2 },
                 ],
             },
             {
-                name: '紫晶纖維',
                 duration: 15,
-                inputs: [{ name: '紫晶礦', image: fiberImage, amount: 1 }],
-                outputs: [{ name: '紫晶纖維', image: fiberImage, amount: 1 }],
+                input: [{ name: '紫晶礦', image: fiberImage, amount: 1 }],
+                output: [{ name: '紫晶纖維', image: fiberImage, amount: 1 }],
             },
             {
-                name: '神秘重息壤',
                 duration: 15,
-                inputs: [
+                input: [
                     { name: '紫晶纖維', image: fiberImage, amount: 2 },
                     { name: '紫晶纖維', image: fiberImage, amount: 3 },
                 ],
-                outputs: [
+                output: [
                     { name: '紫晶纖維', image: fiberImage, amount: 1 },
                     { name: '紫晶纖維', image: fiberImage, amount: 4 },
                     { name: '藍鐵瓶-液化重息壤', image: fiberImage, amount: 2 },
                 ],
             },
             {
-                name: '紫晶纖維',
                 duration: 15,
-                inputs: [{ name: '紫晶礦', image: fiberImage, amount: 1 }],
-                outputs: [{ name: '紫晶纖維', image: fiberImage, amount: 1 }],
+                input: [{ name: '紫晶礦', image: fiberImage, amount: 1 }],
+                output: [{ name: '紫晶纖維', image: fiberImage, amount: 1 }],
             },
             {
-                name: '神秘重息壤',
                 duration: 15,
-                inputs: [
+                input: [
                     { name: '紫晶纖維', image: fiberImage, amount: 2 },
                     { name: '紫晶纖維', image: fiberImage, amount: 3 },
                 ],
-                outputs: [
+                output: [
                     { name: '紫晶纖維', image: fiberImage, amount: 1 },
                     { name: '紫晶纖維', image: fiberImage, amount: 4 },
                     { name: '藍鐵瓶-液化重息壤', image: fiberImage, amount: 2 },
@@ -139,16 +132,15 @@ export const ManyInputsAndRecipes: Story = {
 export const Empty: Story = {
     name: '邊界：未選配方與缺值',
     args: {
+        id: 'refinery_empty',
         type: 'regular',
         name: '精煉爐',
-        power: 0,
         inputItems: [],
-        recipes: [
+        formulas: [
             {
-                name: '紫晶纖維',
                 duration: undefined,
-                inputs: [{ name: '紫晶礦', amount: 1 }],
-                outputs: [{ name: '紫晶纖維', amount: 1 }],
+                input: [{ name: '紫晶礦', amount: 1 }],
+                output: [{ name: '紫晶纖維', amount: 1 }],
             },
         ],
     },
@@ -158,10 +150,11 @@ export const Empty: Story = {
 export const DepotTake: Story = {
     name: '倉庫取貨口',
     args: {
+        id: 'warehouse_output',
         type: 'depot-take',
         name: '倉庫取貨口',
-        image: depotTakeImage,
-        power: 10,
+        iconUrl: depotTakeImage,
+        power: '10kW',
         outputItems: ['藍鐵瓶-液化重息壤'],
         items: [
             { name: '唐貓礦', image: fiberImage },
@@ -181,10 +174,11 @@ export const DepotTake: Story = {
 export const DepotSave: Story = {
     name: '倉庫存貨口',
     args: {
+        id: 'warehouse_input',
         type: 'depot-save',
         name: '倉庫存貨口',
-        image: depotSaveImage,
-        power: 10,
+        iconUrl: depotSaveImage,
+        power: '10kW',
         inputItems: ['藍鐵瓶-液化重息壤', '唐貓礦', '精緻唐貓石'],
         savingItems: [
             { name: '藍鐵瓶', image: fiberImage },
@@ -198,9 +192,10 @@ export const DepotSave: Story = {
 export const DepotSaveIdle: Story = {
     name: '邊界：存貨口閒置',
     args: {
+        id: 'warehouse_input_idle',
         type: 'depot-save',
         name: '倉庫存貨口',
-        power: 0,
+        power: '0kW',
         inputItems: [],
         savingItems: [],
     },

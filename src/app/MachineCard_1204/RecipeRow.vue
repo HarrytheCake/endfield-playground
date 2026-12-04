@@ -3,12 +3,12 @@ import { computed, ref } from 'vue';
 import { useScroll } from '@vueuse/core';
 import FormulaItem from '@/components/FormulaItem/Index.vue';
 import { useDragScroll } from '@/composables/useDragScroll';
-import type { MachineRecipe } from './types';
+import type { Formula } from './types';
 
 /** 可用配方一覽中單筆配方（週期、運行標籤與可橫向捲動的物品列）之屬性定義 */
 defineProps<{
     /** 要顯示的配方；`selected` 為 true 時視為正在運行 */
-    recipe: MachineRecipe;
+    recipe: Formula;
 }>();
 
 const rowRef = ref<HTMLElement | null>(null);
@@ -31,7 +31,7 @@ useDragScroll(rowRef);
         <div class="recipe-head">
             <span class="duration">週期{{ recipe.duration ?? '-' }}s</span>
             <!-- 設計稿 running：僅正在運行（selected）的配方顯示 -->
-            <span v-if="recipe.selected" class="running-badge">
+            <span v-if="recipe.isRunning" class="running-badge">
                 <svg width="20" height="12" viewBox="0 0 20 12" fill="none" aria-hidden="true">
                     <path d="M0 0.35L9.8 6L0 11.65Z" fill="#2B2B2B" />
                     <path d="M10 0.35L19.8 6L10 11.65Z" fill="#2B2B2B" />
@@ -41,13 +41,13 @@ useDragScroll(rowRef);
         </div>
 
         <div class="row-wrapper">
-            <div ref="rowRef" class="row" :class="{ running: recipe.selected }">
-                <template v-for="(item, index) in recipe.inputs" :key="`in-${index}`">
+            <div ref="rowRef" class="row" :class="{ running: recipe.isRunning }">
+                <template v-for="(item, index) in recipe.input" :key="`in-${index}`">
                     <span v-if="index > 0" class="operator plus">+</span>
                     <FormulaItem :item="item" />
                 </template>
                 <span class="operator arrow">→</span>
-                <template v-for="(item, index) in recipe.outputs" :key="`out-${index}`">
+                <template v-for="(item, index) in recipe.output" :key="`out-${index}`">
                     <span v-if="index > 0" class="operator plus">+</span>
                     <FormulaItem :item="item" />
                 </template>
