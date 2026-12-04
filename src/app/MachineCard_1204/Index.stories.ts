@@ -1,0 +1,71 @@
+import type { Meta, StoryObj } from '@storybook/vue3-vite';
+import MachineCard from './Index.vue';
+import type { MachineRecipe } from './types';
+
+const meta = {
+    title: 'L3/MachineCard_1204',
+    component: MachineCard,
+    parameters: { layout: 'fullscreen' },
+    // 模擬主畫面：貼齊左側、距頂部 108px（1080 的 10%）
+    decorators: [() => ({ template: '<div style="padding-top: 108px"><story /></div>' })],
+} satisfies Meta<typeof MachineCard>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const shortRecipe: MachineRecipe = {
+    name: '紫晶纖維',
+    duration: 15,
+    inputs: [{ name: '紫晶礦', amount: 1 }],
+    outputs: [{ name: '紫晶纖維', amount: 1 }],
+};
+
+const longRecipe: MachineRecipe = {
+    name: '神秘重息壤',
+    duration: 15,
+    inputs: [
+        { name: '紫晶纖維', amount: 2 },
+        { name: '紫晶纖維', amount: 3 },
+    ],
+    outputs: [
+        { name: '紫晶纖維', amount: 1 },
+        { name: '紫晶纖維', amount: 4 },
+        { name: '藍鐵瓶-液化重息壤', amount: 2 },
+    ],
+};
+
+/** 第三筆為正在運行的配方，應被置頂並標示「正在運作中」；長配方左右出現捲動提示 */
+export const Regular: Story = {
+    name: '一般機器（運行配方置頂）',
+    args: {
+        type: 'regular',
+        name: '精煉爐',
+        power: 10,
+        inputItems: ['紫晶礦(30/s)', '唐貓礦(30/s)'],
+        recipes: [longRecipe, shortRecipe, { ...longRecipe, name: '形容詞重息壤', selected: true }],
+    },
+};
+
+/** 輸入物品超過三行時第三行加「…」；多筆配方可縱向捲動 */
+export const ManyInputsAndRecipes: Story = {
+    name: '邊界：輸入物品超過三行、配方很多',
+    args: {
+        type: 'regular',
+        name: '名稱很長很長很長的精煉爐',
+        power: 25,
+        inputItems: ['紫晶礦(30/s)', '唐貓礦(30/s)', '藍鐵礦(15/s)', '息壤(10/s)'],
+        recipes: [shortRecipe, longRecipe, shortRecipe, longRecipe, shortRecipe, longRecipe],
+    },
+};
+
+/** 沒有選取配方、沒有輸入物品、缺週期與機器圖時顯示 `-` 與缺圖方塊 */
+export const Empty: Story = {
+    name: '邊界：未選配方與缺值',
+    args: {
+        type: 'regular',
+        name: '精煉爐',
+        power: 0,
+        inputItems: [],
+        recipes: [{ ...shortRecipe, duration: undefined }],
+    },
+};

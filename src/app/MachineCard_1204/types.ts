@@ -15,11 +15,13 @@ export type MachineCardType = 'regular' | 'depot-take' | 'depot-save';
 export interface MachineRecipe {
     /** 配方名稱（選取時亦會同步顯示於上半部「目前配方」） */
     name: string;
+    /** 單次生產週期（秒），顯示於配方上方「週期{duration}s」；未提供時顯示 `-` */
+    duration?: number;
     /** 配方所需的輸入物品列表 */
     inputs: FormulaItem[];
     /** 配方產出的輸出物品列表 */
     outputs: FormulaItem[];
-    /** 是否為目前選取的配方（用於置頂高亮與上半部「目前配方」顯示；單選由資料來源保證） */
+    /** 是否為目前選取（即正在運行）的配方：置頂並標示「正在運作中」，同步顯示於上半部「目前配方」；單選由資料來源保證 */
     selected?: boolean;
 }
 
