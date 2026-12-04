@@ -1,6 +1,6 @@
 # Figma 設計稿 ↔ 程式元件對照表
 
-**最後更新：** 2026-12-05（harry 整理，對照結果已經使用者逐項確認）
+**最後更新：** 2026-12-05（harry 整理，對照結果已經使用者逐項確認；同日併入 shirone #101、toby `dev/toby`、goodmorning `dev/GoodMorning` 後重新比對，差異見 §6）
 **用途：** 實作或修改 UI 前，先在這裡找到對應的 Figma frame，再照稿取數值與動畫。稿與程式對不上時，到 Discord 問 paper，不要自己補設計。
 
 ---
@@ -9,6 +9,7 @@
 
 - **檔案：** <https://www.figma.com/design/sBhcmPITSwMGhQg5f5hZlz/>（檔名「禿忘救命啊 (Copy)」，是副本，可能落後 paper 的原檔）
 - **頁面：** `2041:14`「我救火真的假的 (真的)」是現行稿；`0:1`「Orign」是舊稿，不用
+- **整頁參考：** `3650:132` sample（1920×1080）是最新的完整畫面（頂欄、左卡、畫布、產線總覽、工具列同框），比對整體觀感以它為準；`2041:15` Main 是較早的畫布示意
 - **在 Figma 找節點：** 網址加上 `?node-id=<id>`，把 id 的 `:` 換成 `-`，例如 `2465:87` → `?node-id=2465-87`
 - **資料時間：** 結構取自 2026-12-05 的頁面讀取；文字與動畫取自 2026-10-26 的 REST 匯出。**10/26 之後新增的 frame 沒有文字與動畫資料**，表中標「10/26 後新增」
 
@@ -29,18 +30,20 @@
 
 ## 1. 物件資訊卡 MachineCard ↔ `2465:87` Equipment Information（451×686）
 
-程式位置：`src/app/MachineCard/`（L3，owner shirone）
+程式位置：`src/app/MachineCard/`（L3，owner shirone，**目前正式頁掛的版本**）；新版 `src/app/MachineCard_1204/`（shirone，PR #101，**只在 Storybook，尚未掛上正式頁**）
 
-| 程式 | Figma | 稿內內容 |
-|------|-------|----------|
-| `Index.vue` | `2465:87`＋底板 `2638:661` | 卡片外框與底色 |
-| `Title.vue` | `2465:88` Title | 「物件資訊面板」 |
-| `Machine.vue` | `2465:305` image（153×153） | 機器圖 |
-| `Info.vue` | `2465:293` information | 「已選取：精煉爐」、`KW 2465:298`（尺寸 3*3、耗電量 10kW）、`formula 2465:301`（目前配方 紫晶纖維(15s)）；第二組配方 `3705:1337`（10/26 後新增） |
-| `FormulaList.vue` | `2465:91` formula | 標題「可用配方一覽」（`2465:292`）＋列表 `2465:93` |
-| `SingleFormula.vue` | `2465:94`／`2465:146`／`2465:188`／`2465:329` | 每列一筆配方（424×117） |
-| `Button.vue` | `2465:306` collapse button（24×39） | 右緣收合三角形 |
-| —（暫不處理） | `3962:248` collapse button（13×8） | 配方列表上方的小箭頭，10/26 後新增，用途待定 |
+> 現行稿已改版：標題列直接顯示「已選取：精煉爐」（不再有「物件資訊面板」），資訊列為耗電量／目前配方／輸入物品（不再有尺寸），運作中的配方標「▶▶正在運作中」。`MachineCard_1204` 對的是新版，舊 `MachineCard` 對的是 10/26 版。
+
+| 程式（舊 `MachineCard/`） | 程式（新 `MachineCard_1204/`） | Figma | 稿內內容 |
+|------|------|-------|----------|
+| `Index.vue` | `Index.vue` | `2465:87`＋底板 `2638:661` | 卡片外框與底色 |
+| `Title.vue` | `Index.vue` 內 | `2465:88` Title | 現行稿：「已選取：精煉爐」 |
+| `Machine.vue` | `Index.vue` 內 | `2465:305` image（153×153） | 機器圖 |
+| `Info.vue` | `Index.vue` 內 | `2465:293` information | `KW 2465:298`（耗電量 10kW）、`formula 2465:301`／`3705:1337`（目前配方、輸入物品） |
+| — | `Index.vue` 內 | `3962:248` collapse button（13×8） | 資訊區超過 5 行時的展開／收合箭頭（shirone `b028632`） |
+| `FormulaList.vue` | `Index.vue` 內 | `2465:91` formula | 標題「可用配方一覽」（`2465:292`）＋列表 `2465:93` |
+| `SingleFormula.vue` | `RecipeRow.vue` | `2465:94`／`2465:146`／`2465:188`／`2465:329` | 每列一筆配方（424×117），運作中標籤 |
+| `Button.vue` | 沿用 `MachineCard/Button.vue` | `2465:306` collapse button（24×39） | 右緣收合三角形 |
 
 **動畫與觸發：**
 
@@ -51,10 +54,10 @@
 
 ### 1.1 取貨口／存貨口資訊卡（10/26 後新增）
 
-| Figma | 說明 |
-|-------|------|
-| `3885:247` Equipment Information Deport Unloader | 取貨口資訊卡；`3885:256` Material Export select＋`3887:748` Bar Search（素材選擇與搜尋） |
-| `3712:1661` Equipment Information Deport Loader | 存貨口資訊卡；`3712:1670` Material Export select |
+| 程式（`MachineCard_1204/`，PR #101） | Figma | 說明 |
+|------|-------|------|
+| `DepotTakeList.vue`（story：DepotTake） | `3885:247` Equipment Information Deport Unloader | 取貨口：耗電量、輸出物品；`3887:748` Bar Search＋`3885:256` Material Export select（搜尋與單選素材） |
+| `DepotSaveList.vue`（story：DepotSave） | `3712:1661` Equipment Information Deport Loader | 存貨口：耗電量、輸入物品；`3712:1670` 已存入素材列 |
 
 W1130 由 paper（P1 稿）與 shirone（S1 程式）處理。`src/editor/sourceOutput/SourceOutputPanel.vue` 的素材選擇與上述 Material Export select 性質相近，日後可參考。
 
@@ -81,7 +84,7 @@ W1130 由 paper（P1 稿）與 shirone（S1 程式）處理。`src/editor/source
 | 程式 | Figma | 說明 |
 |------|-------|------|
 | 畫布底圖 | `2066:70` Canvas（Canvas、Grid、Gradient、DashLine） | 底色、格線、漸層、虛線框 |
-| `DeviceShape.vue` | `2570:213` Equipment（3×3，135px）、`2570:329`（5×5，225px） | 一般設備 |
+| `DeviceShape.vue` | `2570:213` Equipment（3×3，135px）、`2570:329`（5×5，225px） | 一般設備：灰底方塊、四邊以 `>` 標示埠方向、黃圈機器圖、名稱與電池。旋轉有兩個未合入版本：goodmorning `dev/GoodMorning`（角度 0/90/180/270，傳原始寬高、元件內部換寬高與埠）與 MBD `dev/MBD`（步數 0–3，以傳入寬高中心整體旋轉），契約待定 |
 | `DeviceShape.vue` 選取 | `2590:566` Equipment select | 含 highlight 圖層 |
 | `DeviceShape.vue` 異常 | `2570:433` Item error | 錯誤狀態 |
 | 落子預覽（拿取中） | `2570:424` Equipment placement block | 拿取設備時的佔格框 |
@@ -104,7 +107,26 @@ W1130 由 paper（P1 稿）與 shirone（S1 程式）處理。`src/editor/source
 
 | # | 事項 | 狀態 |
 |---|------|------|
-| 1 | 頂欄改成設計稿樣式的負責人 | 待定 |
-| 2 | `3962:248` 小箭頭的用途 | 暫不處理 |
+| 1 | 頂欄改成設計稿樣式的負責人 | 待定（W1130 週總表把 `Navbar.vue` 列為凍結；W1004-M1 MBD 的頂欄按鈕未出現在任何分支） |
+| 2 | `3962:248` 小箭頭的用途 | 已由 shirone `MachineCard_1204` 實作為資訊區展開箭頭 |
 | 3 | `2430:364` 錯誤／警示計數 | 暫時忽略 |
 | 4 | 10/26 後新增 frame 的文字與動畫 | 需重新匯出設計稿資料後補上 |
+| 5 | `DeviceShape` 旋轉契約（goodmorning 與 MBD 兩版） | 待 dernoson 決定 |
+| 6 | 畫布與整體深色主題 | 沒有工單 |
+
+---
+
+## 6. 與設計稿的差異（2026-12-05）
+
+比對方式：本地分支 `dev/cake1130_integration`（`dev/cake1130`＋shirone `dev/shirone1115`＋toby `dev/toby`＋goodmorning `dev/GoodMorning`，四項驗證全過），1920×1080 截圖對照 `3650:132` sample；`MachineCard_1204` 與 `DeviceShape` 旋轉以 Storybook 截圖對照。
+
+| 區塊 | 差距 | 主要差異 | 處理中 |
+|------|------|----------|--------|
+| 頂欄 | **大** | 稿：黃色標誌塊、大字標題＋ver1.0.0、設定／匯入／匯出圖示鈕、區域下拉（黃底線）、復原／重做／取景框、縮放滑桿。程式：小字標題、「選取／移動畫布／管線」文字鈕、檔名標籤、基地選擇；淺色主題為白底 | 無（`Navbar.vue` 本週凍結） |
+| 畫布底色 | **大** | 稿：深灰底、淡格線、虛線外框。程式：淺色主題白底；深色主題接近黑藍底 | 無 |
+| 設備外形 | 中 | 稿：灰底方塊、邊緣 `>` 箭頭、黃圈機器圖。程式：黃圈內沒有機器圖（MBD M1 未合入）、畫布另畫藍綠埠圓點、警示紅色遮罩幾乎蓋滿（範例場景未接料）；旋轉未傳入，轉 90° 的灌裝機外形與埠不一致 | MBD（機器圖）、goodmorning／MBD（旋轉）、harry（傳 rotation，待契約） |
+| 管線 | 小 | 傳送帶黃色箭頭、管道青色線與稿相近；稿的物流設備（分流、匯流、物流橋）為帶符號方塊，程式的物流橋只畫成小虛線框 | goodmorning（G1 物流圖） |
+| 左側物件資訊卡（正式頁） | 中 | 正式頁仍是舊 `MachineCard`：多「物件資訊面板」標題列與尺寸列、沒有輸入物品與「正在運作中」標籤；整合後配方物品圖變成洋紅黑格缺圖方塊（#101 移除舊預設圖 `item.png`，改用 `missing.webp`） | shirone（#101 尚未掛上正式頁） |
+| 左側物件資訊卡（`MachineCard_1204`） | **小** | 與稿幾乎一致；取貨口／存貨口兩張也相符。差在 story 用精煉爐機器圖以外的實際圖、細部間距 | shirone（#101） |
+| 產線總覽 | 小 | 標題、整體統計、產能估算、調度券、Tips 結構一致。稿的耗電／供電有黃色進度條，程式為純文字；稿的 Tips 有警示（黃）與錯誤（紅）兩種樣式；工具列區域被總覽蓋住右側 | toby（T1 外框） |
+| 工具列 | 小 | 版面一致。稿有「功能」分類、左右切換箭頭、每張卡都有機器圖；程式少「功能」分類與箭頭，物流類卡片沒有圖 | goodmorning（G1 物流圖） |
