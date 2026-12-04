@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { useElementSize, useRafFn } from '@vueuse/core';
+import { useElementSize, useEventListener, useRafFn } from '@vueuse/core';
 import { useGridViewport } from './useGridViewport';
-import { onComboTriggered, useComboHeld } from '@/composables/useKeybinding';
+import { isTypingTarget, onComboTriggered, useComboHeld } from '@/composables/useKeybinding';
 import { getMachineById } from '@/data/machines';
 import GridCanvas from '@/editor/layout/GridCanvas.vue';
 import { usePlacementIntent } from '@/editor/toolbar/usePlacementIntent';
 import { useLayoutStore } from '@/store/layoutStore';
 import { useCanvasStore } from '@/store/canvasStore';
 import { useEditorStore } from '@/store/editorStore';
+import { useFlowStore } from '@/store/flowStore';
 import { useKeybindingStore } from '@/store/keybindingStore';
 import { useValidationStore } from '@/store/validationStore';
 import type { Rotation } from '@/types/editor';
@@ -80,6 +81,20 @@ const validationStore = useValidationStore();
 const alertedDeviceIds = computed(
     () => new Set(validationStore.alerts.flatMap(({ relatedDeviceUids }) => relatedDeviceUids)),
 );
+/** 引擎結果的全場供電與耗電加總，供缺電標示使用 */
+const flowStore = useFlowStore();
+/**
+ * 全場總供電小於總耗電時，所有耗電設備（機型 `power > 0`）標為缺電。
+ * 只做全場比較，不判斷個別設備是否在供電範圍內（工單指定，不新增電力偵測器）。
+ */
+const unpoweredDeviceIds = computed(() => {
+    if (flowStore.totalPowerSupply >= flowStore.totalPowerDemand) return new Set<string>();
+    return new Set(
+        layoutStore.devices
+            .filter((device) => (getMachineById(device.machineType)?.power ?? 0) > 0)
+            .map((device) => device.id),
+    );
+});
 /** 將單選事件交給上層；選取資料的保存由 MainLayout 負責 */
 const emit = defineEmits<{
     /** 一般左鍵未拖動時選取設備，空白點擊清除選取 */
@@ -145,7 +160,7 @@ const container = ref<HTMLElement | null>(null);
 /** 容器內容尺寸，不將設備或基地大小當成視窗大小 */
 const { width, height } = useElementSize(container);
 /** 單一視窗狀態；只影響顯示，不進入 history */
-const { offset, zoom, cellSize, panBy, screenToCell } = useGridViewport();
+const { offset, zoom, cellSize, panBy, zoomBy, screenToCell } = useGridViewport();
 /** 是否正在平移，供容器顯示拖曳游標 */
 const panning = ref(false);
 /** 手勢門檻以 CSS px 計，不受縮放或格子大小影響 */
@@ -221,6 +236,16 @@ let drag: CanvasGesture | null = null;
 /** 游標命中的埠只供畫面回饋；不保存到佈局或操作歷史。 */
 const hoveredPort = ref<PortHitResult | null>(null);
 /**
+ * 無手勢時最後的游標螢幕座標，供拿取預覽換算格子；離開畫布或開始手勢時清空。
+ * 保存螢幕座標而非格子，滾輪縮放或鍵盤平移後預覽會跟著重算。
+ */
+const placementPointer = ref<{
+    /** 最近指標的 CSS X 座標 */
+    clientX: number;
+    /** 最近指標的 CSS Y 座標 */
+    clientY: number;
+} | null>(null);
+/**
  * 尚未完成的連線只保存來源埠與最後 CSS 指標位置。
  * 保存螢幕座標讓鍵盤平移或縮放後可重新換算，避免目標與預覽使用舊格座標。
  */
@@ -263,6 +288,47 @@ onComboTriggered(
     },
     { preventDefault: true },
 );
+
+/**
+ * 刪除目前選取的設備，成功後通知上層清除選取。
+ * 拖曳、拉線、平移工具與設定面板期間不執行；只刪設備，管線由 L1 保留為斷線。
+ * 管線目前沒有選取狀態，因此管線刪除不在此處理。
+ * @example
+ * deleteSelectedDevice();
+ */
+function deleteSelectedDevice(): void {
+    if (drag || editorStore.activeTool === 'pan' || keybindingStore.isSettingsPanelOpen) return;
+    /** 以目前選取 id 查詢真實設備，設備已移除時不操作 */
+    const device = layoutStore.devices.find((entry) => entry.id === props.selectedDeviceId);
+    if (!device) return;
+    rotationFeedback.value = null;
+    connectionFeedback.value = null;
+    /** L1 高階 action 自行建立 Command 與歷史，L2 不直接改 devices */
+    const result = layoutStore.removeDevice(device.id);
+    if (result.ok) emit('select-device', null);
+}
+
+/** 可設定的刪除鍵（預設 Delete），沿用既有 `deleteSelection` 動作 */
+onComboTriggered('deleteSelection', deleteSelectedDevice, { preventDefault: true });
+
+/**
+ * Backspace 固定也能刪除，不受鍵位設定影響（比照 `useShortcuts` 的固定 Escape）。
+ * 輸入框內打字、長按重複與帶修飾鍵時不觸發，避免誤刪。
+ */
+useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+    if (
+        event.key !== 'Backspace' ||
+        event.repeat ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        isTypingTarget()
+    )
+        return;
+    event.preventDefault();
+    deleteSelectedDevice();
+});
 
 /**
  * 比對 PortRef 的完整身分，避免同設備不同埠被視為同一個端點。
@@ -516,6 +582,7 @@ function portAt(event: Pick<PointerEvent, 'clientX' | 'clientY'>, prefer: 'input
  */
 function handlePointerLeave(): void {
     if (!drag) hoveredPort.value = null;
+    placementPointer.value = null;
 }
 
 /**
@@ -525,7 +592,7 @@ function handlePointerLeave(): void {
  * @example
  * const cell = pointerCell(event);
  */
-function pointerCell(event: PointerEvent): Position | null {
+function pointerCell(event: Pick<PointerEvent, 'clientX' | 'clientY'>): Position | null {
     const bounds = container.value?.querySelector('svg')?.getBoundingClientRect();
     if (
         !bounds ||
@@ -581,6 +648,7 @@ function handlePointerDown(event: PointerEvent): void {
     suppressPlacementClick = kind !== 'background';
     panning.value = explicitPan;
     hoveredPort.value = null;
+    placementPointer.value = null;
     connectionFeedback.value = null;
     rotationFeedback.value = null;
     if (port)
@@ -617,6 +685,7 @@ function handlePointerDown(event: PointerEvent): void {
 function handlePointerMove(event: PointerEvent): void {
     if (!drag) {
         hoveredPort.value = editorStore.activeTool === 'pan' ? null : portAt(event, 'output');
+        placementPointer.value = { clientX: event.clientX, clientY: event.clientY };
         return;
     }
     if (event.pointerId !== drag.pointerId) return;
@@ -724,6 +793,41 @@ function handlePointerEnd(event: PointerEvent): void {
     clearGesture();
 }
 
+/**
+ * 每像素滾動量對應的縮放指數；一般滑鼠滾一格（deltaY 約 100 px）約放大縮小 1.1 倍，
+ * 觸控板的小量 delta 也會按比例平順縮放，不會一次跳一整格。
+ */
+const WHEEL_ZOOM_PER_PX = Math.log(1.1) / 100;
+/** `deltaMode` 為行或頁時換算成像素的倍數，讓不同裝置的滾動量一致 */
+const WHEEL_LINE_PX = 16;
+
+/**
+ * 滾輪以游標為錨點縮放；只改視窗狀態，不寫佈局或歷史。
+ * 連線草稿與拖曳預覽都以螢幕座標重算，縮放中不需另外處理。
+ * @param event 畫布上的滾輪事件；模板以 `.prevent` 擋下頁面捲動
+ * @example
+ * handleWheel(event);
+ */
+function handleWheel(event: WheelEvent): void {
+    const bounds = container.value?.querySelector('svg')?.getBoundingClientRect();
+    if (!bounds || bounds.width <= 0 || bounds.height <= 0) return;
+    /** 行或頁模式換算成像素，像素模式原樣使用 */
+    const deltaPx =
+        event.deltaMode === WheelEvent.DOM_DELTA_PIXEL
+            ? event.deltaY
+            : event.deltaMode === WheelEvent.DOM_DELTA_LINE
+              ? event.deltaY * WHEEL_LINE_PX
+              : event.deltaY * bounds.height;
+    /** 錨點換成 viewBox 像素，與 offset 同單位，縮放前後游標下的格子不動 */
+    zoomBy(
+        {
+            x: ((event.clientX - bounds.left) / bounds.width) * width.value,
+            y: ((event.clientY - bounds.top) / bounds.height) * height.value,
+        },
+        Math.exp(-deltaPx * WHEEL_ZOOM_PER_PX),
+    );
+}
+
 /** 卸載時結束本地手勢；DOM 移除前主動釋放指標捕捉 */
 onBeforeUnmount(() => {
     clearGesture();
@@ -769,10 +873,34 @@ watch(keyPanning, (held) => {
 });
 
 /** 工具列與畫布共享的真機器落子意圖 */
-const { armedMachineId } = usePlacementIntent();
+const { armedMachineId, disarm } = usePlacementIntent();
 
 /**
- * 格點點擊時先預檢，再以高階 action 新增真機器；成功後保留意圖供連續落子。
+ * 拿取中的佔格預覽：游標所在格為設備左上角，與點擊落子使用同一格。
+ * 以 L1 `canPlaceDevice` 預檢標示能否放下；只供顯示，不寫 store。
+ * 平移工具、未武裝、游標不在畫布上或機型不存在時為 null。
+ */
+const placementPreview = computed(() => {
+    const machineType = armedMachineId.value;
+    const pointer = placementPointer.value;
+    if (!machineType || !pointer || editorStore.activeTool === 'pan') return null;
+    if (!getMachineById(machineType)) return null;
+    /** offset 與 zoom 透過 screenToCell 成為依賴，縮放平移後自動重算 */
+    const position = pointerCell(pointer);
+    if (!position) return null;
+    return {
+        machineType,
+        position,
+        valid: canPlaceDevice(
+            { machineType, position, rotation: 0 },
+            { devices: layoutStore.devices, pipelines: layoutStore.pipelines },
+        ).ok,
+    };
+});
+
+/**
+ * 格點點擊時先預檢，再以高階 action 新增真機器；成功後解除拿取，
+ * 要再放一台須重新點工具列（W1130 會議決定，取代原本的連續落子）。
  *
  * @param position 由 GridCanvas 換算的格點座標
  * @example
@@ -800,6 +928,7 @@ function handleCellClick(position: Position): void {
         label: machine.name,
     });
     if (!placement.ok) return;
+    disarm();
 }
 
 /**
@@ -828,6 +957,7 @@ function handleCellClick(position: Position): void {
         @pointercancel="handlePointerEnd"
         @lostpointercapture="handlePointerEnd"
         @pointerleave="handlePointerLeave"
+        @wheel.prevent="handleWheel"
     >
         <GridCanvas
             :devices="layoutStore.devices"
@@ -842,7 +972,9 @@ function handleCellClick(position: Position): void {
             :base-size="canvasStore.canvasSize"
             :outside-device-ids="outsideDeviceIds"
             :alerted-device-ids="alertedDeviceIds"
+            :unpowered-device-ids="unpoweredDeviceIds"
             :device-drag-preview="deviceDragPreview"
+            :placement-preview="placementPreview"
             :highlighted-port="highlightedPort"
             :connection-preview="connectionPreview"
             :connection-feedback="canvasFeedback"

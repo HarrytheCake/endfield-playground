@@ -99,7 +99,7 @@ function isComboActive(combo: string): boolean {
 }
 
 /** 目前是否有文字輸入元素 focus 中；用於擋下快捷鍵誤觸（例如在設定介面打字時按到 WASD） */
-function isTypingTarget(): boolean {
+export function isTypingTarget(): boolean {
     const el = document.activeElement as HTMLElement | null;
     if (!el) return false;
     return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable;
