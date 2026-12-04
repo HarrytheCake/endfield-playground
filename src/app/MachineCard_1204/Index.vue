@@ -1,9 +1,23 @@
 <script lang="ts">
+import { ref } from 'vue';
 export * from './types';
+
+/** 設計稿面板高度，也是初始高度 */
+const DEFAULT_HEIGHT = 686;
+
+/**
+ * 切換設備或收合重開時是否保留使用者拉伸後的面板高度。
+ * - `true`：保留上次拉伸的高度（預設）
+ * - `false`：每次切換設備或重新開啟皆重置為 `DEFAULT_HEIGHT`
+ */
+const PERSIST_RESIZED_HEIGHT = true;
+
+/** 跨卸載／切換設備保存的拉伸高度（模組層級，僅於 `PERSIST_RESIZED_HEIGHT === true` 使用） */
+const persistedHeight = ref(DEFAULT_HEIGHT);
 </script>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, watch } from 'vue';
 import { useDragScroll } from '@/composables/useDragScroll';
 import RecipeRow from './RecipeRow.vue';
 import DepotTakeList from './DepotTakeList.vue';
@@ -11,8 +25,6 @@ import DepotSaveList from './DepotSaveList.vue';
 import missingImage from '@/assets/machines/missing.webp';
 import type { MachineCardEmits, MachineCardProps } from './types';
 
-/** 設計稿面板高度，也是初始高度 */
-const DEFAULT_HEIGHT = 686;
 /** 向下拉伸可縮到的最小高度；最大高度為面板頂端到視窗底部 */
 const MIN_HEIGHT = 400;
 /** 上半部資訊（耗電量＋目前配方＋物品）收合時最多顯示的行數 */
@@ -68,7 +80,16 @@ const listRef = ref<HTMLElement | null>(null);
 useDragScroll(listRef);
 
 const rootRef = ref<HTMLElement | null>(null);
-const height = ref(DEFAULT_HEIGHT);
+const height = PERSIST_RESIZED_HEIGHT ? persistedHeight : ref(DEFAULT_HEIGHT);
+
+if (!PERSIST_RESIZED_HEIGHT) {
+    watch(
+        () => props.id,
+        () => {
+            height.value = DEFAULT_HEIGHT;
+        },
+    );
+}
 /** 拉伸中的起點；`null` 表示沒有在拉 */
 let resize: { y: number; height: number; max: number } | null = null;
 

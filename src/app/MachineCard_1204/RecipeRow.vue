@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useScroll } from '@vueuse/core';
+import { useEventListener, useScroll } from '@vueuse/core';
 import FormulaItem from '@/components/FormulaItem/Index.vue';
 import { useDragScroll } from '@/composables/useDragScroll';
 import type { Formula } from './types';
@@ -24,6 +24,18 @@ const canScrollLeft = computed(() => !arrivedState.left);
 const canScrollRight = computed(() => !arrivedState.right);
 
 useDragScroll(rowRef);
+
+/** 滑鼠滾輪水平捲動，並阻斷外層垂直滾動穿透 */
+function onWheel(e: WheelEvent): void {
+    const el = rowRef.value;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+
+    e.preventDefault();
+    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    el.scrollLeft += delta;
+}
+
+useEventListener(rowRef, 'wheel', onWheel, { passive: false });
 </script>
 
 <template>
