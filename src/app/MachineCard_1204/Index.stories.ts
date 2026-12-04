@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import MachineCard from './Index.vue';
-import type { MachineRecipe } from './types';
 import fiberImage from '@/assets/items/purple_crystal_fiber.webp';
 import refineryImage from '@/assets/machines/refinery.webp';
 import depotTakeImage from '@/assets/machines/warehouse_output.webp';
@@ -17,27 +16,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const shortRecipe: MachineRecipe = {
-    name: '紫晶纖維',
-    duration: 15,
-    inputs: [{ name: '紫晶礦', image: fiberImage, amount: 1 }],
-    outputs: [{ name: '紫晶纖維', image: fiberImage, amount: 1 }],
-};
-
-const longRecipe: MachineRecipe = {
-    name: '神秘重息壤',
-    duration: 15,
-    inputs: [
-        { name: '紫晶纖維', image: fiberImage, amount: 2 },
-        { name: '紫晶纖維', image: fiberImage, amount: 3 },
-    ],
-    outputs: [
-        { name: '紫晶纖維', image: fiberImage, amount: 1 },
-        { name: '紫晶纖維', image: fiberImage, amount: 4 },
-        { name: '藍鐵瓶-液化重息壤', image: fiberImage, amount: 2 },
-    ],
-};
-
 /** 第三筆為正在運行的配方，應被置頂並標示「正在運作中」；長配方左右出現捲動提示 */
 export const Regular: Story = {
     name: '一般機器（運行配方置頂）',
@@ -46,8 +24,43 @@ export const Regular: Story = {
         name: '精煉爐',
         image: refineryImage,
         power: 10,
+        selectedRecipe: '形容詞重息壤(15s)',
         inputItems: ['紫晶礦(30/s)', '唐貓礦(30/s)'],
-        recipes: [longRecipe, shortRecipe, { ...longRecipe, name: '形容詞重息壤', selected: true }],
+        recipes: [
+            {
+                name: '神秘重息壤',
+                duration: 15,
+                inputs: [
+                    { name: '紫晶纖維', image: fiberImage, amount: 2 },
+                    { name: '紫晶纖維', image: fiberImage, amount: 3 },
+                ],
+                outputs: [
+                    { name: '紫晶纖維', image: fiberImage, amount: 1 },
+                    { name: '紫晶纖維', image: fiberImage, amount: 4 },
+                    { name: '藍鐵瓶-液化重息壤', image: fiberImage, amount: 2 },
+                ],
+            },
+            {
+                name: '紫晶纖維',
+                duration: 15,
+                inputs: [{ name: '紫晶礦', image: fiberImage, amount: 1 }],
+                outputs: [{ name: '紫晶纖維', image: fiberImage, amount: 1 }],
+            },
+            {
+                name: '形容詞重息壤',
+                duration: 15,
+                selected: true,
+                inputs: [
+                    { name: '紫晶纖維', image: fiberImage, amount: 2 },
+                    { name: '紫晶纖維', image: fiberImage, amount: 3 },
+                ],
+                outputs: [
+                    { name: '紫晶纖維', image: fiberImage, amount: 1 },
+                    { name: '紫晶纖維', image: fiberImage, amount: 4 },
+                    { name: '藍鐵瓶-液化重息壤', image: fiberImage, amount: 2 },
+                ],
+            },
+        ],
     },
 };
 
@@ -60,7 +73,65 @@ export const ManyInputsAndRecipes: Story = {
         image: refineryImage,
         power: 25,
         inputItems: ['紫晶礦(30/s)', '唐貓礦(30/s)', '藍鐵礦(15/s)', '息壤(10/s)'],
-        recipes: [shortRecipe, longRecipe, shortRecipe, longRecipe, shortRecipe, longRecipe],
+        recipes: [
+            {
+                name: '紫晶纖維',
+                duration: 15,
+                inputs: [{ name: '紫晶礦', image: fiberImage, amount: 1 }],
+                outputs: [{ name: '紫晶纖維', image: fiberImage, amount: 1 }],
+            },
+            {
+                name: '神秘重息壤',
+                duration: 15,
+                inputs: [
+                    { name: '紫晶纖維', image: fiberImage, amount: 2 },
+                    { name: '紫晶纖維', image: fiberImage, amount: 3 },
+                ],
+                outputs: [
+                    { name: '紫晶纖維', image: fiberImage, amount: 1 },
+                    { name: '紫晶纖維', image: fiberImage, amount: 4 },
+                    { name: '藍鐵瓶-液化重息壤', image: fiberImage, amount: 2 },
+                ],
+            },
+            {
+                name: '紫晶纖維',
+                duration: 15,
+                inputs: [{ name: '紫晶礦', image: fiberImage, amount: 1 }],
+                outputs: [{ name: '紫晶纖維', image: fiberImage, amount: 1 }],
+            },
+            {
+                name: '神秘重息壤',
+                duration: 15,
+                inputs: [
+                    { name: '紫晶纖維', image: fiberImage, amount: 2 },
+                    { name: '紫晶纖維', image: fiberImage, amount: 3 },
+                ],
+                outputs: [
+                    { name: '紫晶纖維', image: fiberImage, amount: 1 },
+                    { name: '紫晶纖維', image: fiberImage, amount: 4 },
+                    { name: '藍鐵瓶-液化重息壤', image: fiberImage, amount: 2 },
+                ],
+            },
+            {
+                name: '紫晶纖維',
+                duration: 15,
+                inputs: [{ name: '紫晶礦', image: fiberImage, amount: 1 }],
+                outputs: [{ name: '紫晶纖維', image: fiberImage, amount: 1 }],
+            },
+            {
+                name: '神秘重息壤',
+                duration: 15,
+                inputs: [
+                    { name: '紫晶纖維', image: fiberImage, amount: 2 },
+                    { name: '紫晶纖維', image: fiberImage, amount: 3 },
+                ],
+                outputs: [
+                    { name: '紫晶纖維', image: fiberImage, amount: 1 },
+                    { name: '紫晶纖維', image: fiberImage, amount: 4 },
+                    { name: '藍鐵瓶-液化重息壤', image: fiberImage, amount: 2 },
+                ],
+            },
+        ],
     },
 };
 
@@ -74,7 +145,7 @@ export const Empty: Story = {
         inputItems: [],
         recipes: [
             {
-                ...shortRecipe,
+                name: '紫晶纖維',
                 duration: undefined,
                 inputs: [{ name: '紫晶礦', amount: 1 }],
                 outputs: [{ name: '紫晶纖維', amount: 1 }],

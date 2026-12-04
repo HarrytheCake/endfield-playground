@@ -33,11 +33,7 @@ const orderedRecipes = computed(() => {
     ];
 });
 
-const currentRecipeText = computed(() => {
-    const recipe = regular.value?.recipes.find((r) => r.selected);
-    if (!recipe) return '-';
-    return recipe.duration === undefined ? recipe.name : `${recipe.name}(${recipe.duration}s)`;
-});
+const currentRecipeText = computed(() => regular.value?.selectedRecipe || '-');
 
 /** 白線下箭頭：上半部超過 5 行時可展開顯示全部物品；預設收合 */
 const infoExpanded = ref(false);

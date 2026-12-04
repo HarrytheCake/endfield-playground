@@ -13,7 +13,7 @@ export type MachineCardType = 'regular' | 'depot-take' | 'depot-save';
  * 配方內的輸入與輸出物品直接複用 FormulaItem 元件規格。
  */
 export interface MachineRecipe {
-    /** 配方名稱（選取時亦會同步顯示於上半部「目前配方」） */
+    /** 配方名稱 */
     name: string;
     /** 單次生產週期（秒），顯示於配方上方「週期{duration}s」；未提供時顯示 `-` */
     duration?: number;
@@ -21,7 +21,7 @@ export interface MachineRecipe {
     inputs: FormulaItem[];
     /** 配方產出的輸出物品列表 */
     outputs: FormulaItem[];
-    /** 是否為目前選取（即正在運行）的配方：置頂並標示「正在運作中」，同步顯示於上半部「目前配方」；單選由資料來源保證 */
+    /** 是否為目前選取（即正在運行）的配方：置頂並標示「正在運作中」；單選由資料來源保證 */
     selected?: boolean;
 }
 
@@ -60,6 +60,8 @@ export interface MachineCardBaseProps {
 export interface RegularMachineCardProps extends MachineCardBaseProps {
     /** 卡片類型：一般機器 */
     type: 'regular';
+    /** 當前已選取的配方文字描述，顯示於上半部「目前配方」；未提供時顯示 `-` */
+    selectedRecipe?: string;
     /** 上半部「輸入物品」列表（每筆為已格式化字串，如 `'紫晶礦(30/s)'`） */
     inputItems: string[];
     /** 下半部可供選擇的配方列表（以各筆的 `selected` 標記目前選取項目） */
