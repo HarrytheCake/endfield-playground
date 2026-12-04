@@ -32,9 +32,9 @@ useDragScroll(rowRef);
             <span class="duration">週期{{ recipe.duration ?? '-' }}s</span>
             <!-- 設計稿 running：僅正在運行（selected）的配方顯示 -->
             <span v-if="recipe.selected" class="running-badge">
-                <svg width="19" height="12" viewBox="0 0 19 12" fill="none" aria-hidden="true">
-                    <path d="M0 0.5L9.5 6L0 11.5V0.5Z" fill="#2B2B2B" />
-                    <path d="M9.5 0.5L19 6L9.5 11.5V0.5Z" fill="#2B2B2B" />
+                <svg width="20" height="12" viewBox="0 0 20 12" fill="none" aria-hidden="true">
+                    <path d="M0 0.35L9.8 6L0 11.65Z" fill="#2B2B2B" />
+                    <path d="M10 0.35L19.8 6L10 11.65Z" fill="#2B2B2B" />
                 </svg>
                 正在運作中
             </span>
@@ -68,7 +68,9 @@ useDragScroll(rowRef);
     margin-bottom: 4px;
 }
 
+/* 設計稿「週期」文字框寬 78px，運行標籤因此固定在 left 82.92px（78＋間距 5） */
 .duration {
+    min-width: 78px;
     font-size: 18px;
     font-weight: 400;
     line-height: 20px;
@@ -78,9 +80,11 @@ useDragScroll(rowRef);
 .running-badge {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 4px;
+    /* 設計稿 running：兩個三角形起於左側 8px、間隔 10px，文字起於 30px */
+    gap: 2px;
     width: 105px;
+    padding-left: 8px;
+    box-sizing: border-box;
     height: 20px;
     border-radius: 4px;
     background: #eefd1c;

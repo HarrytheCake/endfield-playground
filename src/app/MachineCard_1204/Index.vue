@@ -11,8 +11,12 @@ import type { MachineCardEmits, MachineCardProps } from './types';
 const DEFAULT_HEIGHT = 686;
 /** 向下拉伸可縮到的最小高度；最大高度為面板頂端到視窗底部 */
 const MIN_HEIGHT = 400;
-/** 上半部輸入／輸出物品最多顯示的行數，超過的以「…」表示 */
-const MAX_ITEM_LINES = 3;
+/** 上半部資訊（耗電量＋目前配方＋物品）收合時最多顯示的行數 */
+const MAX_INFO_ROWS = 5;
+/** 上半部物品行距（行高 21＋間距 3） */
+const INFO_ROW_PITCH = 24;
+/** 下半部框收合時（或不超過 5 行時）距卡片頂端的位置，即第 5 行下方 */
+const LOWER_TOP = 188;
 
 const props = defineProps<MachineCardProps>();
 const emit = defineEmits<MachineCardEmits>();
@@ -35,21 +39,30 @@ const currentRecipeText = computed(() => {
     return recipe.duration === undefined ? recipe.name : `${recipe.name}(${recipe.duration}s)`;
 });
 
-/** 上半部物品欄：取貨口顯示輸出物品，其餘顯示輸入物品；超過行數上限時最後一行加「…」 */
+/** 白線下箭頭：上半部超過 5 行時可展開顯示全部物品；預設收合 */
+const infoExpanded = ref(false);
+
+/** 上半部物品欄：取貨口顯示輸出物品，其餘顯示輸入物品 */
 const itemField = computed(() => {
     const [label, items] =
         props.type === 'depot-take'
             ? ['輸出物品', props.outputItems]
             : ['輸入物品', props.inputItems];
-    if (items.length === 0) return { label, lines: ['-'] };
-    if (items.length <= MAX_ITEM_LINES) return { label, lines: items };
-    const lines = items.slice(0, MAX_ITEM_LINES);
-    lines[MAX_ITEM_LINES - 1] += '…';
-    return { label, lines };
+    const all = items.length === 0 ? ['-'] : items;
+    /** 物品欄之前的行數：耗電量，一般機器再加目前配方 */
+    const rowsBefore = props.type === 'regular' ? 2 : 1;
+    const extraRows = Math.max(0, rowsBefore + all.length - MAX_INFO_ROWS);
+    if (extraRows === 0 || infoExpanded.value) return { label, lines: all, extraRows };
+    // 收合：只留到第 5 行，第 5 行尾端加「...」
+    const lines = all.slice(0, MAX_INFO_ROWS - rowsBefore);
+    lines[lines.length - 1] += '...';
+    return { label, lines, extraRows };
 });
 
-/** 白線下箭頭：收起上半部資訊，讓可用配方一覽往上展開 */
-const infoCollapsed = ref(false);
+/** 下半部框的位置：收合時固定 188，展開時跟在最後一行下方（超出卡片的情況待決策） */
+const lowerTop = computed(
+    () => LOWER_TOP + (infoExpanded.value ? itemField.value.extraRows * INFO_ROW_PITCH : 0),
+);
 
 const listRef = ref<HTMLElement | null>(null);
 useDragScroll(listRef);
@@ -83,15 +96,9 @@ function onResizeEnd(): void {
     <div ref="rootRef" class="machine-card" :style="{ height: `${height}px` }">
         <div class="title">已選取：{{ name }}</div>
 
-        <img
-            v-if="!infoCollapsed"
-            class="machine-image"
-            :src="image || missingImage"
-            :alt="name"
-            draggable="false"
-        />
+        <img class="machine-image" :src="image || missingImage" :alt="name" draggable="false" />
 
-        <dl v-if="!infoCollapsed" class="info">
+        <dl class="info">
             <div class="info-field">
                 <dt>耗電量</dt>
                 <dd>{{ power }}kW</dd>
@@ -108,19 +115,18 @@ function onResizeEnd(): void {
             </div>
         </dl>
 
-        <section
-            v-if="props.type === 'regular'"
-            class="recipes"
-            :class="{ expanded: infoCollapsed }"
-        >
-            <button
-                type="button"
-                class="info-toggle"
-                :class="{ collapsed: infoCollapsed }"
-                :aria-label="infoCollapsed ? '展開機器資訊' : '收起機器資訊'"
-                :aria-expanded="!infoCollapsed"
-                @click="infoCollapsed = !infoCollapsed"
-            />
+        <button
+            v-if="itemField.extraRows > 0"
+            type="button"
+            class="info-toggle"
+            :class="{ expanded: infoExpanded }"
+            :style="{ top: `${lowerTop}px` }"
+            :aria-label="infoExpanded ? '收起機器資訊' : '展開機器資訊'"
+            :aria-expanded="infoExpanded"
+            @click="infoExpanded = !infoExpanded"
+        />
+
+        <section v-if="props.type === 'regular'" class="recipes" :style="{ top: `${lowerTop}px` }">
             <h3 class="recipes-title">可用配方一覽</h3>
             <div ref="listRef" class="recipe-list">
                 <RecipeRow
@@ -131,13 +137,17 @@ function onResizeEnd(): void {
                 />
             </div>
         </section>
-        <section v-else-if="props.type === 'depot-take'" class="depot">
+        <section
+            v-else-if="props.type === 'depot-take'"
+            class="depot"
+            :style="{ top: `${lowerTop}px` }"
+        >
             <DepotTakeList
                 :items="props.items"
                 @select="(item, index) => emit('select-item', item, index)"
             />
         </section>
-        <section v-else class="depot">
+        <section v-else class="depot" :style="{ top: `${lowerTop}px` }">
             <DepotSaveList :items="props.savingItems" />
         </section>
 
@@ -252,10 +262,6 @@ function onResizeEnd(): void {
     border-top: 1px solid #dadada;
 }
 
-.recipes.expanded {
-    top: 63px;
-}
-
 /* 倉庫取貨／存貨口下半部的框（設計稿 x9～445），內容由各自元件排版 */
 .depot {
     position: absolute;
@@ -266,10 +272,10 @@ function onResizeEnd(): void {
     border-top: 1px solid #dadada;
 }
 
-/* 白線正下方置中的白色小箭頭：朝上表示可收起上半部，收起後朝下 */
+/* 白線正下方置中的白色小箭頭：收合時朝下（可展開），展開後朝上 */
 .info-toggle {
     position: absolute;
-    top: 0;
+    z-index: 1;
     left: 50%;
     width: 29px;
     height: 14px;
@@ -288,11 +294,11 @@ function onResizeEnd(): void {
     width: 13px;
     height: 8px;
     background: #ffffff;
-    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
-.info-toggle.collapsed::after {
-    clip-path: polygon(0 0, 100% 0, 50% 100%);
+.info-toggle.expanded::after {
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
 .recipes-title {
