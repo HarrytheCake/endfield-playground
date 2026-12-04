@@ -330,7 +330,7 @@ function onResizeEnd(): void {
 
 .collapse-arrow {
     position: absolute;
-    top: 50%;
+    top: calc(52px + (100% - 52px) / 2);
     right: -6px;
     width: 20px;
     height: 39px;
