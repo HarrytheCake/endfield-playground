@@ -1,6 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import MachineCard from './Index.vue';
 import type { MachineRecipe } from './types';
+import fiberImage from '@/assets/items/purple_crystal_fiber.webp';
+import refineryImage from '@/assets/machines/refinery.webp';
+import depotTakeImage from '@/assets/machines/warehouse_output.webp';
+import depotSaveImage from '@/assets/machines/warehouse_input.webp';
 
 const meta = {
     title: 'L3/MachineCard_1204',
@@ -16,21 +20,21 @@ type Story = StoryObj<typeof meta>;
 const shortRecipe: MachineRecipe = {
     name: '紫晶纖維',
     duration: 15,
-    inputs: [{ name: '紫晶礦', amount: 1 }],
-    outputs: [{ name: '紫晶纖維', amount: 1 }],
+    inputs: [{ name: '紫晶礦', image: fiberImage, amount: 1 }],
+    outputs: [{ name: '紫晶纖維', image: fiberImage, amount: 1 }],
 };
 
 const longRecipe: MachineRecipe = {
     name: '神秘重息壤',
     duration: 15,
     inputs: [
-        { name: '紫晶纖維', amount: 2 },
-        { name: '紫晶纖維', amount: 3 },
+        { name: '紫晶纖維', image: fiberImage, amount: 2 },
+        { name: '紫晶纖維', image: fiberImage, amount: 3 },
     ],
     outputs: [
-        { name: '紫晶纖維', amount: 1 },
-        { name: '紫晶纖維', amount: 4 },
-        { name: '藍鐵瓶-液化重息壤', amount: 2 },
+        { name: '紫晶纖維', image: fiberImage, amount: 1 },
+        { name: '紫晶纖維', image: fiberImage, amount: 4 },
+        { name: '藍鐵瓶-液化重息壤', image: fiberImage, amount: 2 },
     ],
 };
 
@@ -40,6 +44,7 @@ export const Regular: Story = {
     args: {
         type: 'regular',
         name: '精煉爐',
+        image: refineryImage,
         power: 10,
         inputItems: ['紫晶礦(30/s)', '唐貓礦(30/s)'],
         recipes: [longRecipe, shortRecipe, { ...longRecipe, name: '形容詞重息壤', selected: true }],
@@ -52,6 +57,7 @@ export const ManyInputsAndRecipes: Story = {
     args: {
         type: 'regular',
         name: '名稱很長很長很長的精煉爐',
+        image: refineryImage,
         power: 25,
         inputItems: ['紫晶礦(30/s)', '唐貓礦(30/s)', '藍鐵礦(15/s)', '息壤(10/s)'],
         recipes: [shortRecipe, longRecipe, shortRecipe, longRecipe, shortRecipe, longRecipe],
@@ -66,7 +72,14 @@ export const Empty: Story = {
         name: '精煉爐',
         power: 0,
         inputItems: [],
-        recipes: [{ ...shortRecipe, duration: undefined }],
+        recipes: [
+            {
+                ...shortRecipe,
+                duration: undefined,
+                inputs: [{ name: '紫晶礦', amount: 1 }],
+                outputs: [{ name: '紫晶纖維', amount: 1 }],
+            },
+        ],
     },
 };
 
@@ -76,18 +89,19 @@ export const DepotTake: Story = {
     args: {
         type: 'depot-take',
         name: '倉庫取貨口',
+        image: depotTakeImage,
         power: 10,
         outputItems: ['藍鐵瓶-液化重息壤'],
         items: [
-            { name: '唐貓礦' },
-            { name: '唐貓纖維' },
-            { name: '精煉唐貓礦', selected: true },
-            { name: '精煉唐貓石' },
-            { name: '藍鐵瓶-液化重唐貓' },
-            { name: '超級唐重唐貓' },
-            { name: '唐貓石' },
-            { name: 'Amethyst Ore' },
-            { name: 'Ferrium Bottle' },
+            { name: '唐貓礦', image: fiberImage },
+            { name: '唐貓纖維', image: fiberImage },
+            { name: '精煉唐貓礦', image: fiberImage, selected: true },
+            { name: '精煉唐貓石', image: fiberImage },
+            { name: '藍鐵瓶-液化重唐貓', image: fiberImage },
+            { name: '超級唐重唐貓', image: fiberImage },
+            { name: '唐貓石', image: fiberImage },
+            { name: 'Amethyst Ore', image: fiberImage },
+            { name: 'Ferrium Bottle', image: fiberImage },
         ],
     },
 };
@@ -98,9 +112,14 @@ export const DepotSave: Story = {
     args: {
         type: 'depot-save',
         name: '倉庫存貨口',
+        image: depotSaveImage,
         power: 10,
         inputItems: ['藍鐵瓶-液化重息壤', '唐貓礦', '精緻唐貓石'],
-        savingItems: [{ name: '藍鐵瓶' }, { name: '唐貓礦' }, { name: '精緻唐貓石' }],
+        savingItems: [
+            { name: '藍鐵瓶', image: fiberImage },
+            { name: '唐貓礦', image: fiberImage },
+            { name: '精緻唐貓石', image: fiberImage },
+        ],
     },
 };
 

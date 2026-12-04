@@ -50,7 +50,7 @@ export interface MachineCardBaseProps {
     name: string;
     /** 耗電量（單位：kW），顯示於上半部「耗電量 {power} kW」 */
     power: number;
-    /** 機器圖片網址或本地資源路徑；未提供時由元件內部 fallback 顯示紫黑缺失貼圖（missing.png） */
+    /** 機器圖片網址或本地資源路徑；未提供時由元件內部 fallback 顯示紫黑缺失貼圖（src/assets/machines/missing.webp） */
     image?: string;
 }
 

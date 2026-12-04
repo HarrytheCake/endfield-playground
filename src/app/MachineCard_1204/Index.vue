@@ -4,7 +4,7 @@ import { useDragScroll } from '@/composables/useDragScroll';
 import RecipeRow from './RecipeRow.vue';
 import DepotTakeList from './DepotTakeList.vue';
 import DepotSaveList from './DepotSaveList.vue';
-import missingImage from './missing.png';
+import missingImage from '@/assets/machines/missing.webp';
 import type { MachineCardEmits, MachineCardProps } from './types';
 
 /** 設計稿面板高度，也是初始高度 */

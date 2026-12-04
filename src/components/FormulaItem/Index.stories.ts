@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import FormulaItem from './Index.vue';
-import defaultItemImage from './item.png';
+import defaultItemImage from '@/assets/items/purple_crystal_fiber.webp';
 
 const meta = {
     title: 'L3/FormulaItem',

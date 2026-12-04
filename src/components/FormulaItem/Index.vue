@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FormulaItemProps } from './types';
-import defaultItemImage from './item.png';
+import defaultItemImage from '@/assets/items/missing.webp';
 
 /** 配方物品圖示標籤元件（純展示 L3 元件）之屬性定義 */
 defineProps<FormulaItemProps>();
