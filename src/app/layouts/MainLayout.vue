@@ -21,10 +21,17 @@ import { useDragScroll } from '@/composables/useDragScroll';
 import { E001_deviceOverlap } from '@/lib/validation/detectors/E001_deviceOverlap';
 import { E004_missingInput } from '@/lib/validation/detectors/E004_missingInput';
 import { E005_missingOutput } from '@/lib/validation/detectors/E005_missingOutput';
+import { W001_unmatchedMaterial } from '@/lib/validation/detectors/W001_unmatchedMaterial';
 import { toTopology } from '@/utils/layout/toTopology';
 
 /** 正式畫布的設備與連線來源，也供左側面板依選取 ID 查找設備。 */
 const layoutStore = useLayoutStore();
+
+/** 供左右面板讀取引擎結果；A0 合入前，配方名稱欄位可能尚未提供。 */
+const flowStore: ReturnType<typeof useFlowStore> & {
+    /** 以設備實例 ID 索引引擎已匹配的配方名稱。 */
+    deviceRecipeLabels?: ReadonlyMap<string, string>;
+} = useFlowStore();
 
 /**
  * 目前選中的設備實例 id，`null` 表示未選取。  \
@@ -58,7 +65,7 @@ const selectedDevice = computed<PlacedDevice | null>(
 /**
  * 選中設備轉成 MachineCard 的 props；找不到設備或機器定義時為 `null`，面板隨之隱藏。  \
  * 尺寸取目前旋轉後的顯示長寬。
- * `selectedRecipe` 不給：正式頁沒有指定配方，配方由引擎依實際輸入判斷，卡片顯示佔位符號。
+ * 目前配方取自引擎的匹配結果，缺少名稱時由卡片顯示佔位符號。
  */
 const selectedMachineCard = computed<MachineCardProps | null>(() => {
     const device = selectedDevice.value;
@@ -67,6 +74,8 @@ const selectedMachineCard = computed<MachineCardProps | null>(() => {
     if (!machine) return null;
     /** 與畫布共用旋轉後尺寸，避免選取面板仍顯示旋轉前長寬。 */
     const display = resolveDisplayGrid(machine.width, machine.height, device.rotation);
+    /** 使用設備實例 ID，以區分同機型各自匹配到的配方。 */
+    const selectedRecipe = flowStore.deviceRecipeLabels?.get(device.id);
     return {
         id: device.id,
         name: machine.name,
@@ -76,6 +85,7 @@ const selectedMachineCard = computed<MachineCardProps | null>(() => {
         /** 沒有機器圖的機型為 undefined，卡片改用內建占位圖 */
         iconUrl: getMachineIconUrl(machine.id),
         formulas: toMachineCardFormulas(machine, device.machineMode),
+        ...(selectedRecipe ? { selectedRecipe } : {}),
     };
 });
 
@@ -107,14 +117,12 @@ const validationStore = useValidationStore();
 validationStore.registerDetector(E001_deviceOverlap);
 validationStore.registerDetector(E004_missingInput);
 validationStore.registerDetector(E005_missingOutput);
+validationStore.registerDetector(W001_unmatchedMaterial);
 
 /** 驗證先同步更新警示，讓後續產耗計算讀到最新結果。 */
 useValidation(getTopology);
 /** 合併連續的拓撲與警示變動，使用最新快照重算。 */
 useFlowEngine(getTopology);
-
-/** 讀取引擎與兌換計算的結果，供右側總覽映射。 */
-const flowStore = useFlowStore();
 
 /** 將計算結果與警示轉成右欄的展示資料。 */
 const statsPanelProps = computed<StatsPanelProps>(() => {
@@ -215,9 +223,8 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
 }
 
 .area-navbar {
-    height: 56px;
     flex-shrink: 0;
-    border-bottom: 1px solid #27272a;
+    background-color: var(--ui-bg);
 }
 
 .area-workspace {
@@ -225,6 +232,7 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
     flex: 1;
     min-height: 0;
     min-width: 0;
+    container-type: inline-size;
 }
 
 /*
@@ -237,12 +245,22 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
     flex: 1;
     min-height: 0;
     min-width: 0;
-    overflow: hidden;
+    clip-path: inset(0);
 }
 
 .area-canvas {
     position: absolute;
     inset: 0;
+}
+
+/* 畫布補到總覽主體左緣，保留標籤左凸的 13px 與外框線 1px。 */
+.area-stage:has(+ .area-stats:not(.is-collapsed)) {
+    clip-path: inset(0 -14px 0 0);
+}
+
+/* 多延伸 8px，讓畫布右側圓角落在裁切範圍以外。 */
+.area-stage:has(+ .area-stats:not(.is-collapsed)) .area-canvas {
+    right: -22px;
 }
 
 /*
@@ -272,9 +290,10 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
  */
 .area-toolbar-dock {
     position: absolute;
-    right: 0;
     bottom: 0;
     left: 0;
+    /* 工具列維持工作區寬度，由右欄所在的邊界裁切。 */
+    width: 100cqw;
     z-index: 20;
     pointer-events: none;
 }
@@ -288,12 +307,13 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
 
 /* 寬度＝StatsPanel 設計寬 333px（主體 320＋標籤左凸 13）＋左邊框 1px */
 .area-stats {
+    position: relative;
     width: 334px;
     flex-shrink: 0;
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
-    border-left: 1px solid #27272a;
+    border-left: 1px solid transparent;
     transition: width 150ms ease;
 }
 
