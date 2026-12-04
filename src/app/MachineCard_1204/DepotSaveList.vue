@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue';
 import { useDragScroll } from '@/composables/useDragScroll';
-import missingImage from '@/assets/machines/missing.webp';
+import missingImage from '@/assets/items/missing.webp';
 import type { DepotItem } from './types';
 
 /** 倉庫存貨口下半部：正在存入的物品 */

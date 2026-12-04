@@ -66,7 +66,7 @@ export interface RegularMachineCardProps extends MachineCardBaseProps {
     selectedRecipe?: string;
     /** 上半部「輸入物品」列表（每筆為已格式化字串，如 `'紫晶礦(30/s)'`） */
     inputItems: string[];
-    /** 下半部可供選擇的配方列表（以各筆的 `selected` 標記目前選取項目） */
+    /** 下半部可供選擇的配方列表（以各筆的 `isRunning` 標記目前運行項目） */
     formulas: Formula[];
 }
 
@@ -106,7 +106,7 @@ export type MachineCardProps =
  * MachineCard 機器卡片元件之事件定義。
  */
 export interface MachineCardEmits {
-    /** Regular 模式：點擊下半部配方時觸發，回傳點擊的配方資料與其於 `recipes` 中的索引 */
+    /** Regular 模式：點擊下半部配方時觸發，回傳點擊的配方資料與其於 `formulas` 中的索引 */
     (e: 'select-recipe', recipe: Formula, index: number): void;
     /** Depot Take 模式：點擊下半部物品時觸發，回傳點擊的物品資料與其於 `items` 中的原始索引 */
     (e: 'select-item', item: DepotTakeItem, index: number): void;

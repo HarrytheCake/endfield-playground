@@ -40,7 +40,7 @@ const emit = defineEmits<MachineCardEmits>();
 /** 只有一般機器才有目前配方、輸入物品與可用配方一覽 */
 const regular = computed(() => (props.type === 'regular' ? props : null));
 
-/** 正在運行（selected）的配方置頂，其餘維持原順序；保留原始索引供事件回傳 */
+/** 正在運行（`isRunning`）的配方置頂，其餘維持原順序；保留原始索引供事件回傳 */
 const orderedRecipes = computed(() => {
     const entries = (regular.value?.formulas ?? []).map((recipe, index) => ({ recipe, index }));
     return [
@@ -51,8 +51,14 @@ const orderedRecipes = computed(() => {
 
 const currentRecipeText = computed(() => regular.value?.selectedRecipe || '-');
 
-/** 白線下箭頭：上半部超過 5 行時可展開顯示全部物品；預設收合 */
+/** 白線下箭頭：上半部超過 5 行時可展開顯示全部物品；預設收合，切換機器時重置 */
 const infoExpanded = ref(false);
+watch(
+    () => props.id,
+    () => {
+        infoExpanded.value = false;
+    },
+);
 
 /** 上半部物品欄：取貨口顯示輸出物品，其餘顯示輸入物品 */
 const itemField = computed(() => {

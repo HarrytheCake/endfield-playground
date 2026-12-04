@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useDragScroll } from '@/composables/useDragScroll';
-import missingImage from '@/assets/machines/missing.webp';
+import missingImage from '@/assets/items/missing.webp';
 import type { DepotTakeItem } from './types';
 
 /** 倉庫取貨口下半部：搜尋列與可選取的物品清單 */

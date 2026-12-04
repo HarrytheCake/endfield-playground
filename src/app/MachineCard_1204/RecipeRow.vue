@@ -7,7 +7,7 @@ import type { Formula } from './types';
 
 /** 可用配方一覽中單筆配方（週期、運行標籤與可橫向捲動的物品列）之屬性定義 */
 defineProps<{
-    /** 要顯示的配方；`selected` 為 true 時視為正在運行 */
+    /** 要顯示的配方；`isRunning` 為 true 時視為正在運行 */
     recipe: Formula;
 }>();
 
@@ -42,7 +42,7 @@ useEventListener(rowRef, 'wheel', onWheel, { passive: false });
     <div class="recipe">
         <div class="recipe-head">
             <span class="duration">週期{{ recipe.duration ?? '-' }}s</span>
-            <!-- 設計稿 running：僅正在運行（selected）的配方顯示 -->
+            <!-- 設計稿 running：僅正在運行（isRunning）的配方顯示 -->
             <span v-if="recipe.isRunning" class="running-badge">
                 <svg width="20" height="12" viewBox="0 0 20 12" fill="none" aria-hidden="true">
                     <path d="M0 0.35L9.8 6L0 11.65Z" fill="#2B2B2B" />
