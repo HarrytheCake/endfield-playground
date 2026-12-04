@@ -110,4 +110,6 @@ export interface MachineCardEmits {
     (e: 'select-recipe', recipe: Formula, index: number): void;
     /** Depot Take 模式：點擊下半部物品時觸發，回傳點擊的物品資料與其於 `items` 中的原始索引 */
     (e: 'select-item', item: DepotTakeItem, index: number): void;
+    /** 點擊右緣黃色三角形時對外觸發，通知上層收起卡片 */
+    (e: 'collapse'): void;
 }

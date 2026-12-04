@@ -22,6 +22,7 @@ import { useDragScroll } from '@/composables/useDragScroll';
 import RecipeRow from './RecipeRow.vue';
 import DepotTakeList from './DepotTakeList.vue';
 import DepotSaveList from './DepotSaveList.vue';
+import Button from '@/app/MachineCard/Button.vue';
 import missingImage from '@/assets/machines/missing.webp';
 import type { MachineCardEmits, MachineCardProps } from './types';
 
@@ -178,8 +179,8 @@ function onResizeEnd(): void {
             <DepotSaveList :items="props.savingItems" />
         </section>
 
-        <!-- 收縮面板箭頭：位於面板高度 50%，目前僅顯示不觸發事件 -->
-        <div class="collapse-arrow" aria-hidden="true" />
+        <!-- 右緣黃色收合三角形：沿用 MachineCard/Button.vue，點擊觸發 collapse -->
+        <Button role="button" aria-label="收起物件資訊面板" @click.stop="emit('collapse')" />
 
         <div
             class="resize-handle"
@@ -353,17 +354,6 @@ function onResizeEnd(): void {
 .recipe-list > * {
     flex-shrink: 0;
     cursor: pointer;
-}
-
-.collapse-arrow {
-    position: absolute;
-    top: calc(52px + (100% - 52px) / 2);
-    right: -6px;
-    width: 20px;
-    height: 39px;
-    transform: translateY(-50%);
-    background: #eefd1c;
-    clip-path: polygon(100% 0, 100% 100%, 0 50%);
 }
 
 .resize-handle {
