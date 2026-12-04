@@ -1,65 +1,107 @@
-import type { FormulaItem } from '@/components/FormulaItem/types';
+import type { FormulaItem } from '../../components/FormulaItem/types';
 
 /**
- * MachineCard props: only strings and numbers, no ids to look up.
- *
- * Layout: title / upper part / thin white line / lower part
- * Missing optional values show `-` (or nothing) in the view.
- * Items in the lower part are drawn with the FormulaItem component.
+ * 機器卡片的三種模式類型。
+ * - `regular`：一般加工機器（有配方列表與目前配方）
+ * - `depot-take`：倉庫取貨口（可搜尋並選取輸出物品）
+ * - `depot-save`：倉庫存貨口（僅顯示目前正在存入的物品）
  */
+export type MachineCardType = 'regular' | 'depot-take' | 'depot-save';
 
-/** One row of input or output in the upper part, shown as `紫晶礦(30/s)`. */
-export interface MachineCardRateItem extends Omit<FormulaItem, 'amount'> {
-  /** Items per second. */
-  rate?: number
+/**
+ * 一般機器（Regular）下半部配方列表中的單筆配方資料。
+ * 配方內的輸入與輸出物品直接複用 FormulaItem 元件規格。
+ */
+export interface MachineRecipe {
+    /** 配方名稱（選取時亦會同步顯示於上半部「目前配方」） */
+    name: string;
+    /** 配方所需的輸入物品列表 */
+    inputs: FormulaItem[];
+    /** 配方產出的輸出物品列表 */
+    outputs: FormulaItem[];
+    /** 是否為目前選取的配方（用於置頂高亮與上半部「目前配方」顯示；單選由資料來源保證） */
+    selected?: boolean;
 }
 
-/** One recipe in the regular list, drawn as FormulaItems: inputs → outputs. */
-export interface MachineCardRecipe {
-  name: string
-  inputs: FormulaItem[]
-  outputs: FormulaItem[]
+/**
+ * 倉庫取貨／存貨用的基礎物品規格。
+ * 基於 FormulaItem，但強制要求 `name` 以便於顯示與搜尋過濾。
+ */
+export interface DepotItem extends FormulaItem {
+    /** 物品名稱（必填，供顯示與搜尋過濾使用） */
+    name: string;
 }
 
-export type MachineCardType = 'regular' | 'take' | 'save'
-
-export interface MachineCardProps {
-  type: MachineCardType
-
-  // ── title ──
-  /** Shown as `已選取：{name}`. */
-  name: string
-
-  // ── upper part ──
-  /** Machine image URL. If missing or it fails to load, show the purple/black missing-texture block. */
-  image?: string
-  /** 耗電量, in kW. */
-  power?: number
-  /** 目前配方. */
-  recipeName?: string
-  /** 輸入物品, one item per row. */
-  inputs?: MachineCardRateItem[]
-  /** 輸出物品, one item per row. */
-  outputs?: MachineCardRateItem[]
-
-  // ── lower part: regular ──
-  /** Every recipe the machine can run. The one whose name equals `recipeName` is pinned to the top and highlighted. */
-  recipes?: MachineCardRecipe[]
-
-  // ── lower part: take ──
-  /** Every item that can be taken. The search bar filters it by name inside the component. */
-  items?: FormulaItem[]
-  /** Name of the item being taken now. It is pinned to the top and highlighted. */
-  selectedItem?: string
-
-  // ── lower part: save ──
-  /** Item being saved now. It is the only thing shown. */
-  savingItem?: FormulaItem
+/**
+ * 倉庫取貨口（Depot Take）下半部可選取的物品規格。
+ */
+export interface DepotTakeItem extends DepotItem {
+    /** 是否為目前選取的物品（用於置頂與高亮顯示；單選由資料來源保證） */
+    selected?: boolean;
 }
 
+/**
+ * 三種機器卡片共用的基礎屬性（標題、耗電量、機器圖片）。
+ */
+export interface MachineCardBaseProps {
+    /** 機器名稱，顯示於標題「已選取：{name}」 */
+    name: string;
+    /** 耗電量（單位：kW），顯示於上半部「耗電量 {power} kW」 */
+    power: number;
+    /** 機器圖片網址或本地資源路徑；未提供時由元件內部 fallback 顯示紫黑缺失貼圖（missing.png） */
+    image?: string;
+}
+
+/**
+ * 一般機器（Regular）卡片屬性。
+ */
+export interface RegularMachineCardProps extends MachineCardBaseProps {
+    /** 卡片類型：一般機器 */
+    type: 'regular';
+    /** 上半部「輸入物品」列表（每筆為已格式化字串，如 `'紫晶礦(30/s)'`） */
+    inputItems: string[];
+    /** 下半部可供選擇的配方列表（以各筆的 `selected` 標記目前選取項目） */
+    recipes: MachineRecipe[];
+}
+
+/**
+ * 倉庫取貨口（Depot Take）卡片屬性。
+ */
+export interface DepotTakeMachineCardProps extends MachineCardBaseProps {
+    /** 卡片類型：倉庫取貨口 */
+    type: 'depot-take';
+    /** 上半部「輸出物品」列表（每筆為已格式化字串，如 `'紫晶礦(30/s)'`） */
+    outputItems: string[];
+    /** 下半部可供搜尋與點選的所有物品列表（以各筆的 `selected` 標記目前選取項目） */
+    items: DepotTakeItem[];
+}
+
+/**
+ * 倉庫存貨口（Depot Save）卡片屬性。
+ */
+export interface DepotSaveMachineCardProps extends MachineCardBaseProps {
+    /** 卡片類型：倉庫存貨口 */
+    type: 'depot-save';
+    /** 上半部「輸入物品」列表（每筆為已格式化字串，如 `'紫晶礦(30/s)'`） */
+    inputItems: string[];
+    /** 下半部顯示目前正在存入倉庫的物品；閒置未存入時可為 `null` 或省略 */
+    savingItem?: DepotItem | null;
+}
+
+/**
+ * MachineCard 機器卡片元件之屬性定義（判別聯集，依 `type` 區分三種模式）。
+ */
+export type MachineCardProps =
+    | RegularMachineCardProps
+    | DepotTakeMachineCardProps
+    | DepotSaveMachineCardProps;
+
+/**
+ * MachineCard 機器卡片元件之事件定義。
+ */
 export interface MachineCardEmits {
-  /** regular: a recipe was clicked. Sends the recipe name. */
-  (e: 'selectRecipe', recipeName: string): void
-  /** take: an item was clicked. Sends the item name. */
-  (e: 'selectItem', itemName: string): void
+    /** Regular 模式：點擊下半部配方時觸發，回傳點擊的配方資料與其於 `recipes` 中的索引 */
+    (e: 'select-recipe', recipe: MachineRecipe, index: number): void;
+    /** Depot Take 模式：點擊下半部物品時觸發，回傳點擊的物品資料與其於 `items` 中的原始索引 */
+    (e: 'select-item', item: DepotTakeItem, index: number): void;
 }
