@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import MachineCard from './Index.vue';
 import type { Formula } from './types';
-import defaultItemImage from '@/components/FormulaItem/item.png';
+import defaultItemImage from '@/assets/items/purple_crystal_fiber.webp';
 
 const meta = {
     title: 'L3/MachineCard',
@@ -51,6 +51,7 @@ const overflowFormula: Formula = {
         { name: '高純藍鐵', image: defaultItemImage, amount: 3 },
         { name: '超導凝膠', image: defaultItemImage, amount: 4 },
         { name: '精煉原油', image: defaultItemImage, amount: 2 },
+        { name: '形容詞液化重息壤', image: defaultItemImage, amount: 9 },
     ],
     output: [
         { name: '紫晶纖維', image: defaultItemImage, amount: 1 },
@@ -74,6 +75,27 @@ export const LongFormulaOverflow: Story = {
             overflowFormula,
             overflowFormula,
             overflowFormula,
+        ],
+    },
+};
+
+/** 運行狀態：第二條配方為運行中，顯示「正在運作中」標籤並自動置頂 */
+export const RunningFormulaPinned: Story = {
+    name: '運行配方置頂（正在運作中）',
+    args: {
+        id: 'refinery_running',
+        name: '精煉爐',
+        sizeText: '3×3',
+        power: '25kW',
+        selectedRecipe: '紫晶纖維(15s)',
+        formulas: [
+            overflowFormula,
+            { ...sampleFormula, isRunning: true },
+            {
+                duration: 10,
+                input: [{ name: '粗製紫晶', image: defaultItemImage, amount: 1 }],
+                output: [{ name: '紫晶零件', image: defaultItemImage, amount: 1 }],
+            },
         ],
     },
 };
