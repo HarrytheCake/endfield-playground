@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onScopeDispose, ref, watch } from 'vue';
 import { useElementSize, useEventListener, useRafFn } from '@vueuse/core';
 import { useGridViewport } from './useGridViewport';
+import { registerViewportControls } from './viewportControls';
 import { isTypingTarget, onComboTriggered, useComboHeld } from '@/composables/useKeybinding';
 import { getMachineById } from '@/data/machines';
 import GridCanvas from '@/editor/layout/GridCanvas.vue';
@@ -159,8 +160,23 @@ const disconnectedPipelineEnds = computed(() => {
 const container = ref<HTMLElement | null>(null);
 /** 容器內容尺寸，不將設備或基地大小當成視窗大小 */
 const { width, height } = useElementSize(container);
+
 /** 單一視窗狀態；只影響顯示，不進入 history */
-const { offset, zoom, cellSize, panBy, zoomBy, screenToCell } = useGridViewport();
+const { offset, zoom, cellSize, minZoom, maxZoom, panBy, zoomAt, zoomBy, reset, screenToCell } =
+    useGridViewport();
+
+/**
+ * 把視角控制登記給頂欄（縮放滑桿以畫布中心為錨點、重置視角）；卸載時撤銷。   * 錨點用 viewBox 像素，與滾輪縮放一致。
+ */
+onScopeDispose(
+    registerViewportControls({
+        zoom,
+        minZoom,
+        maxZoom,
+        setZoom: (nextZoom) => zoomAt({ x: width.value / 2, y: height.value / 2 }, nextZoom),
+        reset,
+    }),
+);
 /** 是否正在平移，供容器顯示拖曳游標 */
 const panning = ref(false);
 /** 手勢門檻以 CSS px 計，不受縮放或格子大小影響 */

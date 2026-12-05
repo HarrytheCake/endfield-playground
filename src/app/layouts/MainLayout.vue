@@ -173,10 +173,6 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
 
 <template>
     <div class="editor-layout">
-        <header class="area-navbar">
-            <Navbar />
-        </header>
-
         <div class="area-workspace">
             <!-- 畫布與疊在其上的浮層共用同一個定位容器 -->
             <div class="area-stage">
@@ -186,6 +182,10 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
                         @select-device="onSelectDevice"
                     />
                 </div>
+                <!-- 頂欄浮在畫布上（設計稿 3650:132），只橫跨畫布欄，右欄延伸到畫面頂端 -->
+                <header class="area-navbar">
+                    <Navbar />
+                </header>
                 <aside
                     v-if="selectedMachineCard && !devicePanelHidden"
                     ref="devicePanelRef"
@@ -242,12 +242,16 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
     flex-direction: column;
     width: 100%;
     height: 100%;
-    background: #09090b;
+    /* 與畫布底色一致（設計稿 Canvas 2063:23） */
+    background: #3c3c3c;
 }
 
+/* 設計稿 sample 3650:132：頂欄距畫面頂 16px、左 10px，疊在畫布與物件資訊卡之上。 */
 .area-navbar {
-    flex-shrink: 0;
-    background-color: var(--ui-bg);
+    position: absolute;
+    top: 16px;
+    left: 10px;
+    z-index: 25;
 }
 
 /* 工具列以本區為定位基準，才能同時橫跨畫布與右欄。 */
@@ -295,11 +299,12 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
  */
 .area-device-panel {
     position: absolute;
-    top: 0;
-    left: 0;
+    /* 設計稿 sample 3650:132：卡片左上角在 (10, 108)，位於頂欄下方 */
+    top: 108px;
+    left: 10px;
     z-index: 10;
     width: 461px;
-    max-height: 100%;
+    max-height: calc(100% - 108px);
     overflow: auto;
     scrollbar-width: none;
 }
@@ -325,7 +330,8 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
 
 .area-stats-toggle {
     position: absolute;
-    top: 0.5rem;
+    /* 放在頂欄（16＋55）下方，不與縮放膠囊重疊 */
+    top: 88px;
     right: 0.5rem;
     z-index: 30;
 }
