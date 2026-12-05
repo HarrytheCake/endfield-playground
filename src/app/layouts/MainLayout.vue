@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useElementSize } from '@vueuse/core';
 import Navbar from '@/editor/navbar/Navbar.vue';
 import ToolbarPanel from '@/editor/toolbar/ToolbarPanel.vue';
 import LayoutView from '@/editor/layout/LayoutView.vue';
@@ -99,6 +100,27 @@ useDragScroll(devicePanelRef);
  */
 const statsOpen = ref(true);
 
+/** 工具列外層定位容器；工具列根節點自帶 absolute 定位，高度要量它的第一個子元素 */
+const toolbarDockRef = ref<HTMLElement | null>(null);
+
+/** 工具列根節點；收合動畫期間高度會連續變化，交給 ResizeObserver 追蹤 */
+const toolbarRoot = computed(
+    () => (toolbarDockRef.value?.firstElementChild as HTMLElement | null | undefined) ?? null,
+);
+
+/** 工具列目前的實際高度（含上方 32px 視角分頁列） */
+const { height: toolbarHeight } = useElementSize(toolbarRoot, undefined, { box: 'border-box' });
+
+/** 視角分頁列高度：只佔左側與中央三角形，不壓到右欄，右欄可延伸到它旁邊 */
+const TOOLBAR_TAB_STRIP_HEIGHT = 32;
+
+/**
+ * 右欄底部要讓給工具列面板的高度。   * 設計稿 `3650:132` 工具列橫跨全寬、右欄停在工具列面板上緣；工具列收合時右欄回到全高。
+ */
+const statsBottomInset = computed(() =>
+    Math.max(0, Math.round(toolbarHeight.value) - TOOLBAR_TAB_STRIP_HEIGHT),
+);
+
 /** 正式頁共用的格子拓撲，讓驗證與產耗計算讀取同一組設備和連線。 */
 const topology = computed(() => {
     const { devices, pipelines } = layoutStore.toSnapshot();
@@ -161,7 +183,7 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
         </header>
 
         <div class="area-workspace">
-            <!-- 畫布與疊在其上的浮層共用同一個定位容器；工具列（#48）以 absolute 貼齊此容器底緣 -->
+            <!-- 畫布與疊在其上的浮層共用同一個定位容器 -->
             <div class="area-stage">
                 <div class="area-canvas">
                     <LayoutView
@@ -181,9 +203,6 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
                     <!-- C5：源設備才會渲染內容，非源設備此元件為空 -->
                     <SourceOutputPanel v-if="selectedDevice" :device="selectedDevice" />
                 </aside>
-                <section class="area-toolbar-dock">
-                    <ToolbarPanel />
-                </section>
                 <!--
                     放在 stage 內而非 aside 內：收合後 aside 寬度為 0，按鈕仍需留在畫面上。
                     外包一層 div 承接定位：scoped style 的 data-v 屬性傳不進 UButton 的根節點。
@@ -204,11 +223,21 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
                 </div>
             </div>
 
-            <aside id="area-stats" class="area-stats" :class="{ 'is-collapsed': !statsOpen }">
+            <aside
+                id="area-stats"
+                class="area-stats"
+                :class="{ 'is-collapsed': !statsOpen }"
+                :style="{ paddingBottom: `${statsBottomInset}px` }"
+            >
                 <div class="area-stats__body">
                     <StatsPanel v-bind="statsPanelProps" />
                 </div>
             </aside>
+
+            <!-- 工具列橫跨畫布與右欄（設計稿 3650:132），疊在右欄之上；右欄以 padding 讓出面板高度 -->
+            <section ref="toolbarDockRef" class="area-toolbar-dock">
+                <ToolbarPanel />
+            </section>
         </div>
     </div>
 </template>
@@ -227,7 +256,9 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
     background-color: var(--ui-bg);
 }
 
+/* 工具列以本區為定位基準，才能同時橫跨畫布與右欄。 */
 .area-workspace {
+    position: relative;
     display: flex;
     flex: 1;
     min-height: 0;
@@ -285,15 +316,15 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
 
 /*
  * ToolbarPanel 根節點自帶 absolute 貼底定位與收合，本區只提供定位基準，不設高度。
- * pointer-events: none 讓工具列以外（含收合後）的區域把點擊交還畫布；
+ * pointer-events: none 讓工具列以外（含收合後）的區域把點擊交還畫布與右欄；
  * 工具列自己的可點元件以 pointer-events-auto 接收事件。
+ * z-index 高於右欄：工具列在右欄之上（使用者 12-05 指定）。
  */
 .area-toolbar-dock {
     position: absolute;
+    right: 0;
     bottom: 0;
     left: 0;
-    /* 工具列維持工作區寬度，由右欄所在的邊界裁切。 */
-    width: 100cqw;
     z-index: 20;
     pointer-events: none;
 }
