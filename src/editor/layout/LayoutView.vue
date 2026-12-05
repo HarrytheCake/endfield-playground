@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onScopeDispose, ref, watch } from 'vue';
 import { useElementSize, useEventListener, useRafFn } from '@vueuse/core';
 import { useGridViewport } from './useGridViewport';
 import { registerViewportControls } from './viewportControls';
+import { groupPivotCell, memberBounds, transformGroup, type GroupMember } from './groupTransform';
 import { isTypingTarget, onComboTriggered, useComboHeld } from '@/composables/useKeybinding';
 import { getMachineById } from '@/data/machines';
 import GridCanvas from '@/editor/layout/GridCanvas.vue';
@@ -34,8 +35,8 @@ import {
 
 /** 指標手勢僅保存本地快照，不持有可寫的 store 設備參考 */
 interface CanvasGesture {
-    /** 按下時固定的互動種類，避免快捷鍵先放開後變成落子 */
-    kind: 'pan' | 'background' | 'device' | 'connection';
+    /** 按下時固定的互動種類，避免快捷鍵先放開後變成落子；`select` 為右鍵框選 */
+    kind: 'pan' | 'background' | 'device' | 'connection' | 'select';
     /** 唯一可更新此手勢的指標 */
     pointerId: number;
     /** 起始按鍵，避免同一滑鼠的其他按鍵釋放時提早提交 */
@@ -56,8 +57,24 @@ interface CanvasGesture {
     moved: boolean;
     /** 設備實例識別；非設備手勢為 null */
     deviceId: string | null;
-    /** 設備起始位置的複本，保留原 z 層 */
-    devicePosition: Position | null;
+    /** 一起被拿起的設備快照（群組拖曳時為整組，否則只有按住的那台）；非設備手勢為空陣列 */
+    members: readonly GroupMember[];
+    /** 拖曳中按旋轉鍵累積的順時針 90 度次數 */
+    rotationSteps: number;
+    /** 最近一次換算到的游標格；按旋轉鍵時用它重算預覽 */
+    lastCell: Position;
+}
+
+/** 右鍵框選範圍（格，含邊界格） */
+interface SelectionBox {
+    /** 左上角格 X */
+    x: number;
+    /** 左上角格 Y */
+    y: number;
+    /** 寬（格） */
+    width: number;
+    /** 高（格） */
+    height: number;
 }
 
 /** 由 MainLayout 保存單選身分，容器只消費同一份選取資料，不另建旋轉目標。 */
@@ -107,14 +124,7 @@ const emit = defineEmits<{
  * 僅供視覺 Error；不混入 canPlaceDevice 的重疊／無效資料拒絕規則。
  */
 const outsideDeviceIds = computed(() =>
-    devicesOutsideBase(
-        layoutStore.devices.map((device) =>
-            device.id === deviceDragPreview.value?.deviceId
-                ? { ...device, position: deviceDragPreview.value.position }
-                : device,
-        ),
-        canvasStore.baseRegion,
-    ),
+    devicesOutsideBase(displayDevices.value, canvasStore.baseRegion),
 );
 
 /**
@@ -183,27 +193,43 @@ onScopeDispose(
 const panning = ref(false);
 /** 手勢門檻以 CSS px 計，不受縮放或格子大小影響 */
 const DRAG_THRESHOLD_SQUARED = 16;
-/** 拖曳設備的本地預覽；只有正常放開才交由高階 action 提交 */
-const deviceDragPreview = ref<{
-    /** 被拿起設備的實例識別 */
-    readonly deviceId: string;
-    /** 尚未提交的顯示格位置 */
-    readonly position: Readonly<Position>;
-} | null>(null);
+/** 拖曳設備的本地預覽（群組拖曳時為多台）；只有正常放開才交由高階 action 提交 */
+const deviceDragPreview = ref<
+    | readonly {
+          /** 被拿起設備的實例識別 */
+          readonly deviceId: string;
+          /** 尚未提交的顯示格位置 */
+          readonly position: Readonly<Position>;
+          /** 尚未提交的旋轉步數 */
+          readonly rotation: Rotation;
+      }[]
+    | null
+>(null);
+/**
+ * 畫面上的設備：拿起中的設備換成預覽位置與旋轉，其餘照 store。
+ * 出界判定與埠點都依此計算，拖曳中就能看到結果。
+ */
+const displayDevices = computed(() => {
+    const preview = new Map(
+        (deviceDragPreview.value ?? []).map((entry) => [entry.deviceId, entry]),
+    );
+    if (preview.size === 0) return layoutStore.devices;
+    return layoutStore.devices.map((device) => {
+        const entry = preview.get(device.id);
+        return entry ? { ...device, position: entry.position, rotation: entry.rotation } : device;
+    });
+});
 /**
  * L2 消費機型與 L1 埠幾何，映射成展示層所需的 plain props。
- * 拖設備時使用本地預覽位置；埠邊心與 hitTestPortAt 使用相同既有工具。
+ * 拖設備時使用本地預覽位置與旋轉；埠邊心與 hitTestPortAt 使用相同既有工具。
  */
 const renderedPorts = computed(() =>
-    layoutStore.devices.flatMap((device) => {
+    displayDevices.value.flatMap((device) => {
         /** 未知機型不產生假埠，保持與 L1 命中函式相同的略過行為。 */
         const machine = getMachineById(device.machineType);
         if (!machine) return [];
-        /** 只有被拿起的設備使用本地預覽，其餘設備仍使用原位置。 */
-        const position =
-            device.id === deviceDragPreview.value?.deviceId
-                ? deviceDragPreview.value.position
-                : device.position;
+        /** displayDevices 已換上拖曳預覽的位置 */
+        const position = device.position;
         /** 埠列表必須取自設備目前 mode，不能固定使用第一種型態。 */
         const mode = getMachineMode(machine, device.machineMode);
         /** 繪製尺寸與旋轉後邊心共用 L1 的座標契約。 */
@@ -344,19 +370,154 @@ const rotationFeedback = ref<string | null>(null);
 const canvasFeedback = computed(() => rotationFeedback.value ?? connectionFeedback.value);
 
 /**
- * 使用既有可設定快捷鍵，旋轉目前已選設備；預設為 R，每次順時針 90 度。
- * 拖曳、拉線、平移與設定面板期間不執行，輸入框過濾由共用鍵盤層負責。
+ * 右鍵框選出的多台設備（兩台以上才存在；框到一台時改走 MainLayout 的單選）。
+ * 只在本畫布使用，不建 store（週總表：本週不建多選 store）；單選出現時清空。
+ */
+const groupSelection = ref<ReadonlySet<string>>(new Set());
+/** 右鍵拖曳中的框選範圍；放開或取消時清空 */
+const selectionBox = ref<SelectionBox | null>(null);
+
+/** 外部改為單選某台時，結束群組選取 */
+watch(
+    () => props.selectedDeviceId,
+    (id) => {
+        if (id) groupSelection.value = new Set();
+    },
+);
+
+/**
+ * 把 store 的設備轉成群組變換用的快照。
+ * @param device store 中的設備
+ * @returns 機型查不到時為 null（無法得知尺寸）
+ */
+function toGroupMember(device: (typeof layoutStore.devices)[number]): GroupMember | null {
+    const machine = getMachineById(device.machineType);
+    if (!machine) return null;
+    return {
+        id: device.id,
+        position: { ...device.position },
+        rotation: device.rotation,
+        width: machine.width,
+        height: machine.height,
+    };
+}
+
+/**
+ * 依 id 取得仍存在的設備快照；已刪除或機型不明的略過。
+ * @param ids 設備 id
+ * @returns 群組成員快照，依 store 順序
+ */
+function membersOf(ids: Iterable<string>): GroupMember[] {
+    const wanted = new Set(ids);
+    return layoutStore.devices.flatMap((device) => {
+        if (!wanted.has(device.id)) return [];
+        const member = toGroupMember(device);
+        return member ? [member] : [];
+    });
+}
+
+/** 目前群組中仍存在的設備快照；設備被刪或復原後自動排除 */
+const groupMembers = computed(() => membersOf(groupSelection.value));
+
+/**
+ * 實際佔格與框選範圍有交集的設備 id。
+ * @param box 框選範圍（格，含邊界格）
+ * @returns 依 store 順序排列的 id
+ */
+function devicesInBox(box: SelectionBox): string[] {
+    return membersOf(layoutStore.devices.map((device) => device.id))
+        .filter((member) => {
+            const bounds = memberBounds(member);
+            return (
+                bounds.left < box.x + box.width &&
+                bounds.right > box.x &&
+                bounds.top < box.y + box.height &&
+                bounds.bottom > box.y
+            );
+        })
+        .map((member) => member.id);
+}
+
+/** 畫面上以藍框標示的設備：框選中顯示框內設備，否則為群組或單選 */
+const highlightedDeviceIds = computed<ReadonlySet<string>>(() => {
+    if (selectionBox.value) return new Set(devicesInBox(selectionBox.value));
+    if (groupMembers.value.length > 0)
+        return new Set(groupMembers.value.map((member) => member.id));
+    return new Set(props.selectedDeviceId ? [props.selectedDeviceId] : []);
+});
+
+/**
+ * 套用框選結果：一台交給上層單選（顯示資訊卡），多台留在本地群組，零台清空。
+ * @param ids 框到的設備 id
+ */
+function applyBoxSelection(ids: readonly string[]): void {
+    if (ids.length === 1) {
+        groupSelection.value = new Set();
+        emit('select-device', ids[0]);
+        return;
+    }
+    groupSelection.value = new Set(ids);
+    emit('select-device', null);
+}
+
+/**
+ * 依目前拖曳狀態重算拿起設備的預覽：先繞按住的那格旋轉，再跟著游標平移，
+ * 因此旋轉後按住的格仍在游標下。
+ * @param cell 目前游標格
+ */
+function updateDevicePreview(cell: Position): void {
+    if (!drag || drag.kind !== 'device' || drag.members.length === 0) return;
+    drag.lastCell = cell;
+    deviceDragPreview.value = transformGroup(drag.members, {
+        dx: cell.x - drag.startCell.x,
+        dy: cell.y - drag.startCell.y,
+        steps: drag.rotationSteps,
+        pivot: drag.startCell,
+    }).map((placement) => ({
+        deviceId: placement.id,
+        position: placement.position,
+        rotation: placement.rotation,
+    }));
+}
+
+/**
+ * 使用既有可設定快捷鍵（預設 R）順時針旋轉 90 度：
+ * - 按住左鍵拖設備時：轉手上的設備（群組則整組繞按住的格轉），放開時與位移一起提交
+ * - 有框選群組時：整組繞外框中心旋轉，一次歷史
+ * - 否則旋轉單選的設備（左上角不動，沿用原行為）
+ * 拉線、平移與設定面板期間不執行，輸入框過濾由共用鍵盤層負責。
  * 實際變更只呼叫 L1 高階 action，由 L1 自行建立 Command 與歷史。
  */
 onComboTriggered(
     'rotateDevice',
     () => {
-        if (drag || editorStore.activeTool === 'pan' || keybindingStore.isSettingsPanelOpen) return;
+        if (editorStore.activeTool === 'pan' || keybindingStore.isSettingsPanelOpen) return;
+        if (drag) {
+            if (drag.kind !== 'device') return;
+            /** 按住未移動時也算拖曳，放開才提交，不會變成點選 */
+            drag.rotationSteps += 1;
+            drag.moved = true;
+            suppressPlacementClick = true;
+            updateDevicePreview(drag.lastCell);
+            return;
+        }
+        rotationFeedback.value = null;
+        connectionFeedback.value = null;
+        if (groupMembers.value.length > 1) {
+            const members = groupMembers.value;
+            const placements = transformGroup(members, {
+                dx: 0,
+                dy: 0,
+                steps: 1,
+                pivot: groupPivotCell(members),
+            });
+            const result = layoutStore.transformDevices(placements);
+            if (!result.ok) rotationFeedback.value = '設備目前無法旋轉';
+            return;
+        }
         /** 以目前選取 id 查詢真實設備，設備已移除時不操作其他實例。 */
         const device = layoutStore.devices.find((entry) => entry.id === props.selectedDeviceId);
         if (!device) return;
-        rotationFeedback.value = null;
-        connectionFeedback.value = null;
         /** Rotation 只允許四種離散值，尺寸與埠換算仍由既有工具處理。 */
         const rotation = ((device.rotation + 1) % 4) as Rotation;
         /** 使用 #79 的 L1 action；重疊仍寫入並由 layoutIssues 標示，不在 L2 阻擋。 */
@@ -367,7 +528,7 @@ onComboTriggered(
 );
 
 /**
- * 刪除目前選取的設備，成功後通知上層清除選取。
+ * 刪除目前選取的設備（框選群組則整組一次刪除、一次歷史），成功後清除選取。
  * 拖曳、拉線、平移工具與設定面板期間不執行；只刪設備，管線由 L1 保留為斷線。
  * 管線目前沒有選取狀態，因此管線刪除不在此處理。
  * @example
@@ -375,6 +536,13 @@ onComboTriggered(
  */
 function deleteSelectedDevice(): void {
     if (drag || editorStore.activeTool === 'pan' || keybindingStore.isSettingsPanelOpen) return;
+    if (groupMembers.value.length > 1) {
+        rotationFeedback.value = null;
+        connectionFeedback.value = null;
+        const result = layoutStore.removeDevices(groupMembers.value.map((member) => member.id));
+        if (result.ok) groupSelection.value = new Set();
+        return;
+    }
     /** 以目前選取 id 查詢真實設備，設備已移除時不操作 */
     const device = layoutStore.devices.find((entry) => entry.id === props.selectedDeviceId);
     if (!device) return;
@@ -704,24 +872,38 @@ function deviceAt(position: Position) {
 }
 
 /**
- * 明確平移優先；一般左鍵依序判斷埠、設備體、空白，手勢開始後不換種類。
+ * 右鍵一律為框選；明確平移次之；一般左鍵依序判斷埠、設備體、空白，手勢開始後不換種類。
+ * 左鍵按在框選群組內的設備上時，整組一起拿起。
  * @param event 容器收到的按下事件，其他按鍵及並行指標不啟動手勢
  * @example
  * handlePointerDown(event);
  */
 function handlePointerDown(event: PointerEvent): void {
-    if (drag || (event.button !== 0 && event.button !== 1)) return;
+    if (drag || (event.button !== 0 && event.button !== 1 && event.button !== 2)) return;
     const svg = event.target instanceof Element ? event.target.closest('svg') : null;
     if (!(svg instanceof SVGSVGElement) || !container.value?.contains(svg)) return;
     const position = pointerCell(event);
     if (!position) return;
 
-    const explicitPan = event.button === 1 || editorStore.activeTool === 'pan';
-    const port = explicitPan ? null : portAt(event, 'output');
-    const device = explicitPan || port ? undefined : deviceAt(position);
-    const kind = explicitPan ? 'pan' : port ? 'connection' : device ? 'device' : 'background';
+    const boxSelect = event.button === 2;
+    const explicitPan = !boxSelect && (event.button === 1 || editorStore.activeTool === 'pan');
+    const port = explicitPan || boxSelect ? null : portAt(event, 'output');
+    const device = explicitPan || boxSelect || port ? undefined : deviceAt(position);
+    const kind = boxSelect
+        ? 'select'
+        : explicitPan
+          ? 'pan'
+          : port
+            ? 'connection'
+            : device
+              ? 'device'
+              : 'background';
     const captureTarget = explicitPan ? container.value : svg;
-    if (explicitPan) event.preventDefault();
+    if (explicitPan || boxSelect) event.preventDefault();
+    /** 按在群組成員上就拿起整組，否則只拿這一台 */
+    const inGroup = !!device && groupMembers.value.some((member) => member.id === device.id);
+    const deviceMember = device ? toGroupMember(device) : null;
+    const members = inGroup ? groupMembers.value : deviceMember ? [deviceMember] : [];
     suppressPlacementClick = kind !== 'background';
     panning.value = explicitPan;
     hoveredPort.value = null;
@@ -747,7 +929,9 @@ function handlePointerDown(event: PointerEvent): void {
         startCell: position,
         moved: false,
         deviceId: device?.id ?? null,
-        devicePosition: device ? { ...device.position } : null,
+        members,
+        rotationSteps: 0,
+        lastCell: position,
     };
     captureTarget.setPointerCapture(event.pointerId);
 }
@@ -786,17 +970,19 @@ function handlePointerMove(event: PointerEvent): void {
         panBy(event.clientX - drag.lastX, event.clientY - drag.lastY);
         drag.lastX = event.clientX;
         drag.lastY = event.clientY;
-    } else if (drag.kind === 'device' && drag.moved && drag.deviceId && drag.devicePosition) {
-        const position = pointerCell(event);
-        if (!position) return;
-        deviceDragPreview.value = {
-            deviceId: drag.deviceId,
-            position: {
-                x: drag.devicePosition.x + position.x - drag.startCell.x,
-                y: drag.devicePosition.y + position.y - drag.startCell.y,
-                z: drag.devicePosition.z,
-            },
+    } else if (drag.kind === 'select' && drag.moved) {
+        const cell = pointerCell(event);
+        if (!cell) return;
+        selectionBox.value = {
+            x: Math.min(cell.x, drag.startCell.x),
+            y: Math.min(cell.y, drag.startCell.y),
+            width: Math.abs(cell.x - drag.startCell.x) + 1,
+            height: Math.abs(cell.y - drag.startCell.y) + 1,
         };
+    } else if (drag.kind === 'device' && drag.moved) {
+        const cell = pointerCell(event);
+        if (!cell) return;
+        updateDevicePreview(cell);
     }
 }
 
@@ -811,6 +997,7 @@ function clearGesture(): void {
     drag = null;
     panning.value = false;
     deviceDragPreview.value = null;
+    selectionBox.value = null;
     connectionDraft.value = null;
     hoveredPort.value = null;
     if (previous?.captureTarget.hasPointerCapture(previous.pointerId)) {
@@ -831,7 +1018,6 @@ function handlePointerEnd(event: PointerEvent): void {
         if (event.button !== drag.button) return;
         handlePointerMove(event);
         const preview = deviceDragPreview.value;
-        const original = drag.devicePosition;
         if (drag.kind === 'connection') {
             /** 正常放開是唯一提交入口；取消與失去捕捉不會走此分支。 */
             const candidate = connectionCandidate.value;
@@ -846,10 +1032,20 @@ function handlePointerEnd(event: PointerEvent): void {
             } else if (candidate) {
                 connectionFeedback.value = candidate.message;
             }
-        } else if (drag.kind === 'device' && drag.moved && preview && original) {
-            if (preview.position.x !== original.x || preview.position.y !== original.y) {
-                layoutStore.moveDevice(preview.deviceId, { ...preview.position });
-            }
+        } else if (drag.kind === 'device' && drag.moved && preview) {
+            /** 位移與拖曳中的旋轉一次提交；全部未變時 L1 視為 no-op，不進歷史 */
+            const result = layoutStore.transformDevices(
+                preview.map((entry) => ({
+                    id: entry.deviceId,
+                    position: { ...entry.position },
+                    rotation: entry.rotation,
+                })),
+            );
+            if (!result.ok) rotationFeedback.value = '設備目前無法移動';
+        } else if (drag.kind === 'select') {
+            /** 右鍵單擊（未拖動）不改變選取 */
+            if (drag.moved && selectionBox.value)
+                applyBoxSelection(devicesInBox(selectionBox.value));
         } else if (drag.kind !== 'pan' && !drag.moved) {
             const bounds = container.value?.querySelector('svg')?.getBoundingClientRect();
             const inside =
@@ -859,6 +1055,7 @@ function handlePointerEnd(event: PointerEvent): void {
                 event.clientY >= bounds.top &&
                 event.clientY < bounds.bottom;
             if (inside) {
+                groupSelection.value = new Set();
                 emit('select-device', drag.deviceId);
             } else {
                 suppressPlacementClick = true;
@@ -1035,6 +1232,7 @@ function handleCellClick(position: Position): void {
         @lostpointercapture="handlePointerEnd"
         @pointerleave="handlePointerLeave"
         @wheel.prevent="handleWheel"
+        @contextmenu.prevent
     >
         <GridCanvas
             :devices="layoutStore.devices"
@@ -1052,6 +1250,8 @@ function handleCellClick(position: Position): void {
             :pipeline-ends="pipelineEnds"
             :unpowered-device-ids="unpoweredDeviceIds"
             :device-drag-preview="deviceDragPreview"
+            :selected-device-ids="highlightedDeviceIds"
+            :selection-box="selectionBox"
             :placement-preview="placementPreview"
             :highlighted-port="highlightedPort"
             :connection-preview="connectionPreview"

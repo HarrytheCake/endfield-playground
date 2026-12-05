@@ -3,6 +3,7 @@ import { computed, type DeepReadonly } from 'vue';
 import type { ScreenPoint } from './useGridViewport';
 import { getMachineById } from '@/data/machines';
 import type { Position } from '@/types/euclideanSpace';
+import type { Rotation } from '@/types/editor';
 import type { PlacedDevice, Pipeline, PortRef } from '@/types/layout';
 import type { PortMedia } from '@/types/machine';
 import { deviceSizeFromMachine } from '@/utils/layout/toFootprint';
@@ -40,13 +41,12 @@ interface Props {
         /** 非法目標時改以紅色顯示，避免彈窗中斷手勢。 */
         readonly invalid: boolean;
     } | null;
-    /** 容器持有的拿起位置；只影響顯示，不改寫已放設備 */
-    deviceDragPreview?: {
-        /** 被拿起設備的實例識別；查無 ID 時不影響其他設備 */
-        readonly deviceId: string;
-        /** 尚未提交的格位置 */
-        readonly position: Readonly<Position>;
-    } | null;
+    /** 容器持有的拿起狀態（可多台，群組拖曳）；只影響顯示，不改寫已放設備 */
+    deviceDragPreview?: readonly DeviceDragPreview[] | null;
+    /** 目前被選取的設備（單選或框選群組），以藍色外框標示 */
+    readonly selectedDeviceIds?: ReadonlySet<string>;
+    /** 右鍵框選中的範圍（格，含邊界格）；只畫框，不判定選到哪些設備 */
+    readonly selectionBox?: SelectionBox | null;
     /** 每一格的像素尺寸 */
     cellSize?: number;
     /** 容器可用寬度，單位為像素 */
@@ -78,6 +78,28 @@ interface Props {
         /** 容器以 L1 預檢判定能否放下；false 時改以紅色標示 */
         readonly valid: boolean;
     } | null;
+}
+
+/** 一台被拿起設備的預覽 */
+interface DeviceDragPreview {
+    /** 被拿起設備的實例識別；查無 ID 時不影響其他設備 */
+    readonly deviceId: string;
+    /** 尚未提交的格位置 */
+    readonly position: Readonly<Position>;
+    /** 尚未提交的旋轉步數（拖曳中按旋轉鍵會改變） */
+    readonly rotation: Rotation;
+}
+
+/** 框選範圍（格） */
+interface SelectionBox {
+    /** 左上角格 X */
+    readonly x: number;
+    /** 左上角格 Y */
+    readonly y: number;
+    /** 寬（格） */
+    readonly width: number;
+    /** 高（格） */
+    readonly height: number;
 }
 
 /** 單一設備交給 DeviceShape 的外形尺寸（格） */
@@ -188,13 +210,18 @@ const worldTransform = computed(
 );
 /** 以設備識別查詢出界狀態，不改寫任何設備資料 */
 const outsideDevices = computed(() => new Set(props.baseSize ? props.outsideDeviceIds : []));
-/** 拿起時替換同一台的顯示位置，原位不保留另一份實體或標籤 */
+/** 拿起中的設備 id → 預覽；查表用 */
+const dragPreviewById = computed(
+    () => new Map((props.deviceDragPreview ?? []).map((entry) => [entry.deviceId, entry])),
+);
+/** 拿起時替換同一台的顯示位置與旋轉，原位不保留另一份實體或標籤 */
 const renderedDevices = computed(() =>
-    props.devices.map((device) =>
-        device.id === props.deviceDragPreview?.deviceId
-            ? { ...device, position: props.deviceDragPreview.position }
-            : device,
-    ),
+    props.devices.map((device) => {
+        const preview = dragPreviewById.value.get(device.id);
+        return preview
+            ? { ...device, position: preview.position, rotation: preview.rotation }
+            : device;
+    }),
 );
 
 /**
@@ -337,14 +364,12 @@ const renderedPipelines = computed(() =>
                     v-for="device in renderedDevices"
                     :key="device.id"
                     :data-device-id="device.id"
-                    :data-device-dragging="
-                        device.id === props.deviceDragPreview?.deviceId || undefined
-                    "
+                    :data-device-dragging="dragPreviewById.has(device.id) || undefined"
                     :class="{ 'out-of-base': outsideDevices.has(device.id) }"
                 >
                     <title>
                         {{ device.label ?? device.machineType
-                        }}{{ device.id === props.deviceDragPreview?.deviceId ? '：拖曳中' : ''
+                        }}{{ dragPreviewById.has(device.id) ? '：拖曳中' : ''
                         }}{{ outsideDevices.has(device.id) ? '：Error，設備超出基地範圍' : '' }}
                     </title>
                     <!-- 設備外形：DeviceShape 以 (0,0) 為左上角繪製，位置沿用 position × cellSize -->
@@ -367,12 +392,13 @@ const renderedPipelines = computed(() =>
                             :height="deviceSizes.get(device.id)!.height"
                             :rotation="deviceSizes.get(device.id)!.rotationDegrees"
                             :grid-size="props.cellSize"
-                            :dragging="device.id === props.deviceDragPreview?.deviceId"
+                            :dragging="dragPreviewById.has(device.id)"
+                            :selected="props.selectedDeviceIds?.has(device.id) ?? false"
                             :unpowered="props.unpoweredDeviceIds?.has(device.id) ?? false"
                         />
                         <!-- 拖曳中疊一層半透明藍色遮罩，標示被拿起的設備 -->
                         <rect
-                            v-if="device.id === props.deviceDragPreview?.deviceId"
+                            v-if="dragPreviewById.has(device.id)"
                             data-testid="device-drag-mask"
                             :width="deviceSizes.get(device.id)!.displayWidth * props.cellSize"
                             :height="deviceSizes.get(device.id)!.displayHeight * props.cellSize"
@@ -423,6 +449,19 @@ const renderedPipelines = computed(() =>
                         :fill-opacity="props.placementPreview.valid ? 0.25 : 0.35"
                     />
                 </g>
+                <!-- 右鍵框選範圍：設計稿 2570:421 選取色 #1CAEFD 10% 底、#1BADFC 邊線；不攔截事件 -->
+                <rect
+                    v-if="props.selectionBox"
+                    data-selection-box
+                    :x="props.selectionBox.x * props.cellSize"
+                    :y="props.selectionBox.y * props.cellSize"
+                    :width="props.selectionBox.width * props.cellSize"
+                    :height="props.selectionBox.height * props.cellSize"
+                    class="pointer-events-none fill-[#1caefd] stroke-[#1badfc]"
+                    fill-opacity="0.1"
+                    stroke-width="1"
+                    vector-effect="non-scaling-stroke"
+                />
                 <!-- draft 使用獨立圖層與連續座標，不混入正式 pipelines。 -->
                 <polyline
                     v-if="props.connectionPreview"
