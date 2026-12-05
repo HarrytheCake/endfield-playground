@@ -5,6 +5,7 @@ import Navbar from '@/editor/navbar/Navbar.vue';
 import ToolbarPanel from '@/editor/toolbar/ToolbarPanel.vue';
 import LayoutView from '@/editor/layout/LayoutView.vue';
 import StatsPanel from '@/app/StatsPanel/Index.vue';
+import CollapseTriangle from '@/components/CollapseTriangle/Index.vue';
 import type { StatsPanelProps } from '@/app/StatsPanel/types';
 import MachineCard, {
     type DepotTakeItem,
@@ -43,7 +44,8 @@ const selectedDeviceId = ref<string | null>(null);
 
 /**
  * 物件資訊卡片是否被使用者收起（點卡片右緣黃色三角形）。
- * 只隱藏卡片、不清掉選取，避免影響其他依選取運作的功能；再點一次設備就重新顯示。
+ * 收起時卡片滑出畫面左緣、只留翻轉後的三角形，比照工具列；再點三角形或再點一次設備就展開。
+ * 不清掉選取，避免影響其他依選取運作的功能。
  */
 const devicePanelHidden = ref(false);
 
@@ -190,35 +192,23 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
                 <header class="area-navbar">
                     <Navbar />
                 </header>
-                <aside
-                    v-if="selectedMachineCard && !devicePanelHidden"
-                    ref="devicePanelRef"
-                    class="area-device-panel"
-                >
-                    <MachineCard
-                        v-bind="selectedMachineCard"
-                        @select-item="onSelectDepotItem"
-                        @collapse="devicePanelHidden = true"
-                    />
-                </aside>
-                <!--
-                    放在 stage 內而非 aside 內：收合後 aside 寬度為 0，按鈕仍需留在畫面上。
-                    外包一層 div 承接定位：scoped style 的 data-v 屬性傳不進 UButton 的根節點。
-                -->
-                <div class="area-stats-toggle">
-                    <UButton
-                        size="sm"
-                        color="neutral"
-                        variant="soft"
-                        :icon="
-                            statsOpen ? 'i-lucide-panel-right-close' : 'i-lucide-panel-right-open'
-                        "
-                        :aria-label="statsOpen ? '收合產線總覽' : '展開產線總覽'"
-                        :aria-expanded="statsOpen"
-                        aria-controls="area-stats"
-                        @click="statsOpen = !statsOpen"
-                    />
-                </div>
+                <!-- 選取設備時由左滑入、取消選取時滑出（設計稿：開啟由左進場 0.3s ease-out） -->
+                <Transition name="device-panel">
+                    <aside
+                        v-if="selectedMachineCard"
+                        ref="devicePanelRef"
+                        class="area-device-panel"
+                        :class="{ 'is-collapsed': devicePanelHidden }"
+                    >
+                        <MachineCard
+                            v-bind="selectedMachineCard"
+                            :collapsed="devicePanelHidden"
+                            @select-item="onSelectDepotItem"
+                            @collapse="devicePanelHidden = true"
+                            @expand="devicePanelHidden = false"
+                        />
+                    </aside>
+                </Transition>
             </div>
 
             <aside
@@ -231,6 +221,25 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
                     <StatsPanel v-bind="statsPanelProps" />
                 </div>
             </aside>
+
+            <!--
+                產線總覽的收合三角形（比照工具列）：放在 workspace 層、疊在右欄之上。
+                展開時要貼齊總覽主體，會蓋到右欄左側 14px；收合後 aside 寬度為 0，按鈕仍需留在畫面上。
+                垂直置中於右欄未被工具列蓋住的範圍。
+            -->
+            <div
+                class="area-stats-toggle"
+                :class="{ 'is-open': statsOpen }"
+                :style="{ top: `calc(50% - ${statsBottomInset / 2}px)` }"
+            >
+                <CollapseTriangle
+                    :pointing="statsOpen ? 'right' : 'left'"
+                    :label="statsOpen ? '收合產線總覽' : '展開產線總覽'"
+                    :expanded="statsOpen"
+                    aria-controls="area-stats"
+                    @click="statsOpen = !statsOpen"
+                />
+            </div>
 
             <!-- 工具列橫跨畫布與右欄（設計稿 3650:132），疊在右欄之上；右欄以 padding 讓出面板高度 -->
             <section ref="toolbarDockRef" class="area-toolbar-dock">
@@ -311,6 +320,22 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
     max-height: calc(100% - 108px);
     overflow: auto;
     scrollbar-width: none;
+    transition: transform 300ms ease-out;
+}
+
+/*
+ * 收起：整槽左移自身寬度，卡片右緣對齊畫面左緣，只露出移到卡片外側的三角形。
+ * 三角形此時超出本槽寬度，改為 overflow: visible 才不會被裁掉。
+ */
+.area-device-panel.is-collapsed {
+    overflow: visible;
+    transform: translateX(-100%);
+}
+
+/* 選取／取消選取：連三角形一起滑出畫面左緣（多移 30px＝左距 10＋三角形外凸 20） */
+.device-panel-enter-from,
+.device-panel-leave-to {
+    transform: translateX(calc(-100% - 30px));
 }
 
 .area-device-panel::-webkit-scrollbar {
@@ -332,12 +357,21 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
     pointer-events: none;
 }
 
+/*
+ * 收合時貼齊畫面右緣；展開時貼齊總覽主體左緣：右欄寬 334 扣掉標籤左凸 13 與左邊框 1。
+ * 與右欄寬度用同一條 300ms ease-out，動畫中保持貼齊。top 由模板依工具列高度給定。
+ */
 .area-stats-toggle {
     position: absolute;
-    /* 放在頂欄（16＋55）下方，不與縮放膠囊重疊 */
-    top: 88px;
-    right: 0.5rem;
+    right: 0;
     z-index: 30;
+    display: flex;
+    transform: translateY(-50%);
+    transition: right 300ms ease-out;
+}
+
+.area-stats-toggle.is-open {
+    right: 320px;
 }
 
 /* 寬度＝StatsPanel 設計寬 333px（主體 320＋標籤左凸 13）＋左邊框 1px */
@@ -349,7 +383,10 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
     overflow-x: hidden;
     overflow-y: auto;
     border-left: 1px solid transparent;
-    transition: width 150ms ease;
+    /* 內容靠右：收合時寬度縮小，總覽看起來是往右滑出（設計稿 2302:165 0.3s ease-out） */
+    display: flex;
+    justify-content: flex-end;
+    transition: width 300ms ease-out;
 }
 
 .area-stats.is-collapsed {
@@ -362,6 +399,7 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
  * 高度撐滿欄位：StatsPanel 根節點是 h-full，這層沒有高度時會退回內容高度。
  */
 .area-stats__body {
+    flex-shrink: 0;
     width: 333px;
     height: 100%;
 }
