@@ -41,9 +41,24 @@ function firstUrl(files: Record<string, string>): string | undefined {
 }
 
 /**
+ * 機器圖（`src/assets/machines/<機器 id>.webp`，與工具列、物件資訊卡同一組）：機器 id → 圖片網址。   * 圖檔由 `docs/harry/scripts/` 的抓圖腳本產生；以檔名作 key，不依賴 glob 回傳路徑的格式。
+ */
+const machineFiles = import.meta.glob<string>('@/assets/machines/*.webp', {
+    eager: true,
+    import: 'default',
+});
+const MACHINE_FILE_URLS: Readonly<Record<string, string>> = Object.fromEntries(
+    Object.entries(machineFiles).map(([path, url]) => [
+        path.slice(path.lastIndexOf('/') + 1, -'.webp'.length),
+        url,
+    ]),
+);
+
+/**
  * 頭像圖片：機器 id → 圖片網址。沒登記或檔案不存在時，仍會保留空的圓框。
+ * 預設取機器圖；這裡登記的專用圖（如種植機圖樣）優先。
  *
- * 之後新增圖片：先加一組 glob，再到這裡加一行對應，例如
+ * 之後新增專用圖：先加一組 glob，再到這裡加一行對應，例如
  *   const crusherFiles = import.meta.glob<string>('@/assets/icon/（你決定的檔名）', {
  *       eager: true,
  *       import: 'default',
@@ -51,7 +66,8 @@ function firstUrl(files: Record<string, string>): string | undefined {
  *   crusher: firstUrl(crusherFiles),
  */
 const MACHINE_ICON_URLS: Readonly<Record<string, string | undefined>> = {
-    planter: firstUrl(planterFiles),
+    ...MACHINE_FILE_URLS,
+    planter: firstUrl(planterFiles) ?? MACHINE_FILE_URLS.planter,
 };
 
 /** 有頭像圓框、但不顯示機器名稱的機器 */
