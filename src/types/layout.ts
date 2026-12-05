@@ -137,6 +137,18 @@ export type PlacementResult =
     | { ok: false; reason: 'overlap'; conflicts: [string, string][] }
     | { ok: false; reason: 'invalid'; invalidIds?: string[] };
 /**
+ * `layoutStore.transformDevices` 的單台變更：新位置與旋轉，省略的欄位維持原值。
+ */
+export interface DeviceTransform {
+    /** 設備 uid */
+    id: string;
+    /** 新佔格左上角 */
+    position?: Position;
+    /** 新旋轉步數（0–3） */
+    rotation?: Rotation;
+}
+
+/**
  * 佈局整體檢查結果；**同時**帶所有類別的問題
  *
  * 單一操作用 {@link PlacementResult}（一次一個 reason 就夠）；  \

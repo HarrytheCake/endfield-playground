@@ -23,6 +23,7 @@ import { defineStore } from 'pinia';
 import type { Position } from '@/types/euclideanSpace';
 import type { Rotation } from '@/types/editor';
 import type {
+    DeviceTransform,
     LayoutIssues,
     LayoutSnapshot,
     PlacementResult,
@@ -341,6 +342,112 @@ export const useLayoutStore = defineStore('layout', () => {
     }
 
     /**
+     * 一次改多台設備的位置與旋轉，整批一個歷史步驟（群組移動、群組旋轉、拖曳中旋轉）。       * 先套用全部變更再一起檢查，群組內設備互換位置不會因中間狀態被擋。
+     *
+     * 僅 `invalid` 失敗（未知或重複 uid、同一台出現兩次、非法座標或角度），失敗時整批不寫入；
+     * 重疊仍寫入，E001 由 {@link layoutIssues} 標出（POC，與 moveDevice 一致）。
+     * 全部與現況相同時 no-op、不進歷史。管線保留原座標（與 moveDevice 一致，可能變成斷線）。
+     *
+     * @param changes 各台的新位置與旋轉；省略的欄位維持原值
+     * @example
+     * layout.transformDevices([
+     *     { id: 'a', position: { x: 3, y: 0, z: 0 } },
+     *     { id: 'b', position: { x: 6, y: 0, z: 0 }, rotation: 1 },
+     * ])
+     */
+    function transformDevices(changes: readonly DeviceTransform[]): PlacementResult {
+        const ids = changes.map((change) => change.id);
+        const invalidIds = changes
+            .filter(
+                (change, index) =>
+                    ids.indexOf(change.id) !== index ||
+                    devices.value.filter((d) => d.id === change.id).length !== 1 ||
+                    (change.position !== undefined && !positionFinite(change.position)) ||
+                    (change.rotation !== undefined && ![0, 1, 2, 3].includes(change.rotation)),
+            )
+            .map((change) => change.id);
+        if (invalidIds.length > 0) {
+            return { ok: false, reason: 'invalid', invalidIds };
+        }
+
+        const byId = new Map(changes.map((change) => [change.id, change]));
+        const before = devices.value.map(cloneDevice);
+        const after = before.map((device) => {
+            const change = byId.get(device.id);
+            if (!change) return device;
+            return {
+                ...device,
+                position: change.position ? { ...change.position } : device.position,
+                rotation: change.rotation ?? device.rotation,
+            };
+        });
+        const unchanged = after.every(
+            (device, index) =>
+                device.rotation === before[index].rotation &&
+                device.position.x === before[index].position.x &&
+                device.position.y === before[index].position.y &&
+                device.position.z === before[index].position.z,
+        );
+        if (changes.length === 0 || unchanged) {
+            return { ok: true };
+        }
+        const blocked = blockWriteIfInvalid(assessInvolving(after, pipelines.value, new Set(ids)));
+        if (blocked) {
+            return blocked;
+        }
+
+        const moved = changes.some((change) => change.position !== undefined);
+        const historyStore = useHistoryStore();
+        historyStore.execute({
+            id: crypto.randomUUID(),
+            type: moved ? HistoryRecordType.MachineMovement : HistoryRecordType.MachineRotation,
+            label: `佈局${moved ? '移動' : '旋轉'} ${ids.length} 台設備`,
+            execute() {
+                devices.value = after.map(cloneDevice);
+            },
+            undo() {
+                devices.value = before.map(cloneDevice);
+            },
+        });
+        return { ok: true };
+    }
+
+    /**
+     * 一次刪除多台設備，整批一個歷史步驟；管線保留（可變成斷線）。       * 任一 id 找不到、不唯一或重複列出時整批不刪，回 invalid。
+     *
+     * @param ids 設備 uid
+     */
+    function removeDevices(ids: readonly string[]): PlacementResult {
+        const invalidIds = ids.filter(
+            (id, index) =>
+                ids.indexOf(id) !== index || devices.value.filter((d) => d.id === id).length !== 1,
+        );
+        if (invalidIds.length > 0) {
+            return { ok: false, reason: 'invalid', invalidIds };
+        }
+        if (ids.length === 0) {
+            return { ok: true };
+        }
+
+        const removed = new Set(ids);
+        const before = devices.value.map(cloneDevice);
+        const after = before.filter((d) => !removed.has(d.id));
+        const historyStore = useHistoryStore();
+        historyStore.execute({
+            id: crypto.randomUUID(),
+            type: HistoryRecordType.MachineDeletion,
+            label: `佈局刪除 ${ids.length} 台設備`,
+            execute() {
+                devices.value = after.map(cloneDevice);
+            },
+            undo() {
+                devices.value = before.map(cloneDevice);
+            },
+        });
+        return { ok: true };
+    }
+
+    /**
      * 新增管線；waypoints 須 ≥2 點、座標有限且逐段軸對齊；  \
      * 連線語意依 {@link canConnect}（方向／媒質／單埠單線／自連）；  \
      * 僅當「本管線」引入 overlap 時失敗
@@ -529,6 +636,18 @@ export const useLayoutStore = defineStore('layout', () => {
          * const result = layout.rotateDevice('device-id', 1)
          */
         rotateDevice,
+        /**
+         * 一次改多台設備的位置與旋轉，整批一個歷史步驟（群組移動、群組旋轉、拖曳中旋轉）。           * 僅 invalid 失敗且整批不寫入；重疊仍寫入；全部未變時 no-op。管線保留原座標。
+         *
+         * @param changes 各台的新位置與旋轉；省略的欄位維持原值
+         */
+        transformDevices,
+        /**
+         * 一次刪除多台設備，整批一個歷史步驟；管線保留。任一 id 不合法時整批不刪。
+         *
+         * @param ids 設備 uid
+         */
+        removeDevices,
         /**
          * 新增管線；waypoints 須 ≥2 點、座標有限且逐段軸對齊；  \
          * 僅當「本管線」引入 overlap 時失敗
