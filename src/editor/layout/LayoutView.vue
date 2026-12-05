@@ -21,6 +21,7 @@ import { getDeviceOccupiedCells } from '@/utils/layout/deviceOccupancy';
 import { deviceSizeFromMachine, toDeviceFootprint } from '@/utils/layout/toFootprint';
 import { hitTestPortAt, type PortHitResult } from '@/utils/layout/portHitTest';
 import { collectPortAnchors } from '@/utils/layout/portAnchorIndex';
+import type { Direction, PipelineEndDirections } from '@/utils/layout/pipelineTiles';
 import type { Pipeline, PortDirection, PortRef } from '@/types/layout';
 import { getMachineMode, type PortDef } from '@/types/machine';
 import { portPointOnMachine, resolveDisplayGrid, rotatePort } from '@/utils/portUtils';
@@ -255,6 +256,51 @@ const visiblePorts = computed(() => {
     const cell = pointerCell(pointer);
     const hovered = cell ? deviceAt(cell) : undefined;
     return hovered ? renderedPorts.value.filter((port) => port.deviceId === hovered.id) : [];
+});
+/** 埠所在邊 → 出埠的行進方向（y 向下為正） */
+const SIDE_OUTWARD: Readonly<Record<PortDef['side'], Direction>> = {
+    top: { x: 0, y: -1 },
+    right: { x: 1, y: 0 },
+    bottom: { x: 0, y: 1 },
+    left: { x: -1, y: 0 },
+};
+
+/**
+ * 埠在畫布上朝外的方向（已套用設備旋轉）。
+ * @param ref 埠身分
+ * @returns 找不到設備、機型或埠時為 undefined
+ */
+function portOutward(ref: PortRef): Direction | undefined {
+    const device = layoutStore.devices.find((entry) => entry.id === ref.deviceId);
+    const machine = device ? getMachineById(device.machineType) : undefined;
+    if (!device || !machine) return undefined;
+    const mode = getMachineMode(machine, device.machineMode);
+    const port = (ref.portType === 'input' ? mode.input_ports : mode.output_ports)[ref.portIndex];
+    if (!port) return undefined;
+    /** 與埠點同一套旋轉換算 */
+    const { side } = rotatePort(
+        port.side,
+        port.offset,
+        machine.width,
+        machine.height,
+        device.rotation,
+    );
+    return SIDE_OUTWARD[side];
+}
+
+/**
+ * 每條管線兩端接到的埠方向，交給 PipelineShape 決定端點格要畫直線或彎道。   * 起點沿埠朝外方向出埠；終點是進埠，方向為終點埠朝外的反向。
+ */
+const pipelineEnds = computed(() => {
+    const result = new Map<string, PipelineEndDirections>();
+    for (const connection of layoutStore.connections) {
+        const start = connection.from ? portOutward(connection.from) : undefined;
+        const outward = connection.to ? portOutward(connection.to) : undefined;
+        /** 用 0 − 值而非負號，避免 -0 */
+        const end = outward ? { x: 0 - outward.x, y: 0 - outward.y } : undefined;
+        if (start || end) result.set(connection.pipelineId, { start, end });
+    }
+    return result;
 });
 /** 抑制設備點擊及拖曳產生的落子 click，直到下次有效左鍵按下 */
 let suppressPlacementClick = false;
@@ -1000,6 +1046,7 @@ function handleCellClick(position: Position): void {
             :base-size="canvasStore.canvasSize"
             :outside-device-ids="outsideDeviceIds"
             :alerted-device-ids="alertedDeviceIds"
+            :pipeline-ends="pipelineEnds"
             :unpowered-device-ids="unpoweredDeviceIds"
             :device-drag-preview="deviceDragPreview"
             :placement-preview="placementPreview"

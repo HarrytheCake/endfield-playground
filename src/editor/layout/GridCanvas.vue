@@ -10,6 +10,7 @@ import { resolveDisplayGrid } from '@/utils/portUtils';
 import WarningIcon from '@/components/WarningIcon/Index.vue';
 import DeviceShape from './shapes/DeviceShape.vue';
 import PipelineShape from './shapes/PipelineShape.vue';
+import type { PipelineEndDirections } from '@/utils/layout/pipelineTiles';
 
 /** GridCanvas 的唯讀輸入資料 */
 interface Props {
@@ -64,6 +65,8 @@ interface Props {
     outsideDeviceIds?: readonly string[];
     /** 有驗證警示的設備識別，供設備格子切換顏色。 */
     readonly alertedDeviceIds?: ReadonlySet<string>;
+    /** 管線 id → 兩端接到的埠方向；未列出或未接埠的端點沿路徑方向畫直線 */
+    readonly pipelineEnds?: ReadonlyMap<string, PipelineEndDirections>;
     /** 容器判定為缺電的設備識別；本元件只轉給 DeviceShape 顯示，不自行計算電力。 */
     readonly unpoweredDeviceIds?: ReadonlySet<string>;
     /** 拿取中的佔格預覽；只畫在游標所在格，不是已放置的設備。 */
@@ -348,6 +351,15 @@ const renderedPipelines = computed(() =>
                         v-if="deviceSizes.get(device.id)"
                         :transform="`translate(${device.position.x * props.cellSize}, ${device.position.y * props.cellSize})`"
                     >
+                        <!-- 有驗證警示時在設備外形底下鋪半透明紅色（沿用 #84 的設備標紅）；畫在下層讓頭像不被染色，對齊設計稿 2570:433 -->
+                        <rect
+                            v-if="props.alertedDeviceIds?.has(device.id)"
+                            data-testid="device-alert-mask"
+                            :width="deviceSizes.get(device.id)!.displayWidth * props.cellSize"
+                            :height="deviceSizes.get(device.id)!.displayHeight * props.cellSize"
+                            class="pointer-events-none fill-red-500"
+                            fill-opacity="0.35"
+                        />
                         <DeviceShape
                             :machine-type="device.machineType"
                             :width="deviceSizes.get(device.id)!.width"
@@ -365,15 +377,6 @@ const renderedPipelines = computed(() =>
                             :height="deviceSizes.get(device.id)!.displayHeight * props.cellSize"
                             class="pointer-events-none fill-sky-400"
                             fill-opacity="0.25"
-                        />
-                        <!-- 有驗證警示時疊一層半透明紅色遮罩，沿用 #84 的設備標紅 -->
-                        <rect
-                            v-if="props.alertedDeviceIds?.has(device.id)"
-                            data-testid="device-alert-mask"
-                            :width="deviceSizes.get(device.id)!.displayWidth * props.cellSize"
-                            :height="deviceSizes.get(device.id)!.displayHeight * props.cellSize"
-                            class="pointer-events-none fill-red-500"
-                            fill-opacity="0.35"
                         />
                     </g>
                     <text
@@ -394,6 +397,8 @@ const renderedPipelines = computed(() =>
                     :waypoints="pipeline.waypoints"
                     :kind="pipeline.kind"
                     :cell-size="props.cellSize"
+                    :start-direction="props.pipelineEnds?.get(pipeline.id)?.start"
+                    :end-direction="props.pipelineEnds?.get(pipeline.id)?.end"
                 />
                 <!-- 拿取預覽：沿用拖曳的半透明外形與遮罩，可放為藍色、不可放為紅色；不攔截點擊 -->
                 <g
