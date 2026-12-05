@@ -6,7 +6,9 @@
 
 ## Summary
 
-W1130-H1（V5）。工單五步做到第 4 步＋第 5 步的缺電；**第 5 步的 `rotation` 停在未接**（原因見下）。
+分支 `dev/cake1130` → `master`。W1130-H1（V5）。工單五步做到第 4 步＋第 5 步的缺電；**第 5 步的 `rotation` 停在未接**（原因見下）。
+
+**與 `dev/cake1130_integration` 的關係：** 該分支以本分支為底，再帶入 shirone／toby／goodmorning 的分支並對齊設計稿（含接上 `rotation`），另開 PR（描述在該分支的 `docs/harry/PR_DESCRIPTION_1205_integration.md`）。建議先合本 PR，integration 的 PR 就只剩對稿部分。
 
 - **滾輪縮放：** 畫布聽 wheel，以游標為錨點呼叫既有 `useGridViewport.zoomBy`；一格滑鼠滾輪約 1.1 倍，觸控板小量滾動按比例縮放；擋下頁面捲動
 - **刪除設備：** 選中設備後按 Delete（沿用可設定的 `deleteSelection`）或 Backspace（固定鍵，輸入框內不觸發）呼叫 `layoutStore.removeDevice`，成功後清除選取、左側卡片關閉；可 Ctrl+Z 復原
@@ -40,7 +42,7 @@ W1130-H1（V5）。工單五步做到第 4 步＋第 5 步的缺電；**第 5 �
 
 ## 驗證
 
-- `pnpm type-check`／`pnpm lint-check`／`pnpm format-check`／`pnpm test`：全過（63 個測試檔、1105 個測試）
+- `pnpm type-check`／`pnpm lint-check`／`pnpm format-check`／`pnpm test`：全過（63 個測試檔、1105 個測試；2026-12-05 push 前於最新 `upstream/master` `497f95d` 上重跑）
 - 用 Edge 在 `pnpm dev` 實測（1600×900）：
   - 點工具列「精煉爐」→ `aria-pressed=true`；游標移到畫布 → 藍色預覽（`data-valid=true`）；點擊放下 → 設備寫入、`aria-pressed=false`、預覽消失
   - 再拿一次移到已放設備上 → 紅色預覽（`data-valid=false`）
@@ -58,5 +60,3 @@ W1130-H1（V5）。工單五步做到第 4 步＋第 5 步的缺電；**第 5 �
 | 週總表 | [WEEK_20261130.md](../work_dispatch/WEEK_20261130.md) v1.0 |
 | 計畫 | [PLAN_canvasZoomDeletePipeline.md](./PLAN_canvasZoomDeletePipeline.md) |
 | 設計稿對照 | [FIGMA_MAPPING.md](./FIGMA_MAPPING.md) §3（落子預覽 `2570:424`、電池 `2573:501`、管線 `2913:109`） |
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
