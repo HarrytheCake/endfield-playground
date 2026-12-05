@@ -54,6 +54,8 @@ export interface MachineCardBaseProps {
     power?: string;
     /** 機器外觀展示圖片網址或本地資源路徑；未提供時由元件內部 fallback 顯示紫黑缺失貼圖（src/assets/machines/missing.webp） */
     iconUrl?: string;
+    /** 卡片是否已被收合：右緣三角形翻成向右，點擊改為觸發 `expand`；位移動畫由上層負責 */
+    collapsed?: boolean;
 }
 
 /**
@@ -112,4 +114,6 @@ export interface MachineCardEmits {
     (e: 'select-item', item: DepotTakeItem, index: number): void;
     /** 點擊右緣黃色三角形時對外觸發，通知上層收起卡片 */
     (e: 'collapse'): void;
+    /** 收合狀態下點擊右緣黃色三角形時對外觸發，通知上層展開卡片 */
+    (e: 'expand'): void;
 }

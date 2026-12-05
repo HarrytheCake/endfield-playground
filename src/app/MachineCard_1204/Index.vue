@@ -179,8 +179,14 @@ function onResizeEnd(): void {
             <DepotSaveList :items="props.savingItems" />
         </section>
 
-        <!-- 右緣黃色收合三角形：沿用 MachineCard/Button.vue，點擊觸發 collapse -->
-        <Button role="button" aria-label="收起物件資訊面板" @click.stop="emit('collapse')" />
+        <!-- 右緣黃色收合三角形：沿用 MachineCard/Button.vue；收合時翻轉，點擊改觸發 expand -->
+        <Button
+            role="button"
+            :flipped="props.collapsed"
+            :aria-label="props.collapsed ? '展開物件資訊面板' : '收起物件資訊面板'"
+            :aria-expanded="!props.collapsed"
+            @click.stop="props.collapsed ? emit('expand') : emit('collapse')"
+        />
 
         <div
             class="resize-handle"
