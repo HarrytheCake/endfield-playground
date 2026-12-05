@@ -293,7 +293,8 @@ const renderedPipelines = computed(() =>
 </script>
 
 <template>
-    <div class="relative h-full w-full overflow-hidden rounded-lg bg-white dark:bg-zinc-900">
+    <!-- 畫布底色 #3C3C3C、格線 #595757、基地白色虛線 7／7：設計稿 Canvas 2063:23、grid 2783:856、DashLine 2176:53；不分淺深色 -->
+    <div class="relative h-full w-full overflow-hidden bg-[#3c3c3c]">
         <svg
             width="100%"
             height="100%"
@@ -308,7 +309,7 @@ const renderedPipelines = computed(() =>
 
             <g :transform="worldTransform">
                 <!-- 格線 -->
-                <g class="stroke-zinc-200 dark:stroke-zinc-700" stroke-width="1">
+                <g class="stroke-[#595757]" stroke-width="1">
                     <line
                         v-for="column in columns"
                         :key="`vertical-grid-${column}`"
@@ -509,9 +510,9 @@ const renderedPipelines = computed(() =>
                     :width="props.baseSize.w * props.cellSize"
                     :height="props.baseSize.h * props.cellSize"
                     fill="none"
-                    class="pointer-events-none stroke-amber-600 dark:stroke-amber-400"
-                    stroke-width="2"
-                    stroke-dasharray="8 4"
+                    class="pointer-events-none stroke-white"
+                    stroke-width="1"
+                    stroke-dasharray="7 7"
                     vector-effect="non-scaling-stroke"
                 />
             </g>
