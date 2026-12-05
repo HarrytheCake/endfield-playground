@@ -6,6 +6,7 @@ import type { Position } from '@/types/euclideanSpace';
 import type { PlacedDevice, Pipeline, PortRef } from '@/types/layout';
 import type { PortMedia } from '@/types/machine';
 import { deviceSizeFromMachine } from '@/utils/layout/toFootprint';
+import { resolveDisplayGrid } from '@/utils/portUtils';
 import WarningIcon from '@/components/WarningIcon/Index.vue';
 import DeviceShape from './shapes/DeviceShape.vue';
 import PipelineShape from './shapes/PipelineShape.vue';
@@ -82,6 +83,19 @@ interface RenderedDeviceSize {
     width: number;
     /** 高度（格） */
     height: number;
+}
+
+/** DeviceShape 的 `rotation` 單位：順時針角度 */
+type DeviceRotationDegrees = 0 | 90 | 180 | 270;
+
+/** 已放置設備的外形：原始尺寸交給 DeviceShape，旋轉後尺寸給遮罩 */
+interface RenderedDeviceFootprint extends RenderedDeviceSize {
+    /** 旋轉後寬度（格），即實際佔格 */
+    displayWidth: number;
+    /** 旋轉後高度（格），即實際佔格 */
+    displayHeight: number;
+    /** 順時針旋轉角度 */
+    rotationDegrees: DeviceRotationDegrees;
 }
 
 /** 用於埠繪製的 plain 資料，沿用共用埠身分並明列世界連續格座標。 */
@@ -231,18 +245,26 @@ function handleCanvasClick(event: MouseEvent): void {
 }
 
 /**
- * 每台設備交給 DeviceShape 的寬高（格）；查不到機器定義的設備不畫外形，與舊版逐格方塊一致。
- * 尚未處理旋轉：DeviceShape 沒有 rotation prop，這裡沿用機器原始寬高。
+ * 每台設備交給 DeviceShape 的寬高（格）與旋轉；查不到機器定義的設備不畫外形，與舊版逐格方塊一致。   * `width`／`height` 是機器原始格數（週總表 W1130 契約），DeviceShape 依 `rotation` 自行對調；
+ * 遮罩要蓋住實際佔格，因此另存旋轉後的 `displayWidth`／`displayHeight`。
  */
 const deviceSizes = computed(() => {
-    const result = new Map<string, RenderedDeviceSize>();
+    const result = new Map<string, RenderedDeviceFootprint>();
 
     for (const device of renderedDevices.value) {
         const machine = getMachineById(device.machineType);
         if (!machine) continue;
 
         const size = deviceSizeFromMachine(machine);
-        result.set(device.id, { width: size.x, height: size.y });
+        const display = resolveDisplayGrid(size.x, size.y, device.rotation);
+        result.set(device.id, {
+            width: size.x,
+            height: size.y,
+            displayWidth: display.widthCells,
+            displayHeight: display.heightCells,
+            /** store 存 0–3 步、DeviceShape 收角度 */
+            rotationDegrees: ((device.rotation ?? 0) * 90) as DeviceRotationDegrees,
+        });
     }
 
     return result;
@@ -329,6 +351,7 @@ const renderedPipelines = computed(() =>
                             :machine-type="device.machineType"
                             :width="deviceSizes.get(device.id)!.width"
                             :height="deviceSizes.get(device.id)!.height"
+                            :rotation="deviceSizes.get(device.id)!.rotationDegrees"
                             :grid-size="props.cellSize"
                             :dragging="device.id === props.deviceDragPreview?.deviceId"
                             :unpowered="props.unpoweredDeviceIds?.has(device.id) ?? false"
@@ -337,8 +360,8 @@ const renderedPipelines = computed(() =>
                         <rect
                             v-if="device.id === props.deviceDragPreview?.deviceId"
                             data-testid="device-drag-mask"
-                            :width="deviceSizes.get(device.id)!.width * props.cellSize"
-                            :height="deviceSizes.get(device.id)!.height * props.cellSize"
+                            :width="deviceSizes.get(device.id)!.displayWidth * props.cellSize"
+                            :height="deviceSizes.get(device.id)!.displayHeight * props.cellSize"
                             class="pointer-events-none fill-sky-400"
                             fill-opacity="0.25"
                         />
@@ -346,8 +369,8 @@ const renderedPipelines = computed(() =>
                         <rect
                             v-if="props.alertedDeviceIds?.has(device.id)"
                             data-testid="device-alert-mask"
-                            :width="deviceSizes.get(device.id)!.width * props.cellSize"
-                            :height="deviceSizes.get(device.id)!.height * props.cellSize"
+                            :width="deviceSizes.get(device.id)!.displayWidth * props.cellSize"
+                            :height="deviceSizes.get(device.id)!.displayHeight * props.cellSize"
                             class="pointer-events-none fill-red-500"
                             fill-opacity="0.35"
                         />

@@ -228,6 +228,18 @@ const renderedPorts = computed(() =>
         return [...portsFor(mode.input_ports, 'input'), ...portsFor(mode.output_ports, 'output')];
     }),
 );
+/**
+ * 畫面上要畫出的埠圓點；命中判斷仍用完整的 `renderedPorts`。   * 設計稿 `3650:132` 的設備只以邊緣箭頭表示方向、不畫埠點：
+ * 拉線中全部顯示供對準，平時只顯示游標所在設備的埠，保留「從埠拉線」的提示。
+ */
+const visiblePorts = computed(() => {
+    if (connectionPreview.value) return renderedPorts.value;
+    const pointer = placementPointer.value;
+    if (!pointer) return [];
+    const cell = pointerCell(pointer);
+    const hovered = cell ? deviceAt(cell) : undefined;
+    return hovered ? renderedPorts.value.filter((port) => port.deviceId === hovered.id) : [];
+});
 /** 抑制設備點擊及拖曳產生的落子 click，直到下次有效左鍵按下 */
 let suppressPlacementClick = false;
 /** 當前手勢的本地快照；結束時先清空再釋放捕捉，避免重入 */
@@ -978,7 +990,7 @@ function handleCellClick(position: Position): void {
             :highlighted-port="highlightedPort"
             :connection-preview="connectionPreview"
             :connection-feedback="canvasFeedback"
-            :ports="renderedPorts"
+            :ports="visiblePorts"
             :port-radius="PORT_DOT_RADIUS_PX"
             @cell-click="handleCellClick"
         />
