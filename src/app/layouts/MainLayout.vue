@@ -6,16 +6,16 @@ import ToolbarPanel from '@/editor/toolbar/ToolbarPanel.vue';
 import LayoutView from '@/editor/layout/LayoutView.vue';
 import StatsPanel from '@/app/StatsPanel/Index.vue';
 import type { StatsPanelProps } from '@/app/StatsPanel/types';
-import MachineCard, { type MachineCardProps } from '@/app/MachineCard/Index.vue';
-import SourceOutputPanel from '@/editor/sourceOutput/SourceOutputPanel.vue';
+import MachineCard, {
+    type DepotTakeItem,
+    type MachineCardProps,
+} from '@/app/MachineCard_1204/Index.vue';
 import { useLayoutStore } from '@/store/layoutStore';
 import { useFlowStore } from '@/store/flowStore';
 import { useValidationStore } from '@/store/validationStore';
 import type { PlacedDevice } from '@/types/layout';
 import { getMachineById } from '@/data/machines';
-import { getMachineIconUrl } from '@/editor/toolbar/toolbarMachines';
-import { toMachineCardFormulas } from './toMachineCardFormulas';
-import { resolveDisplayGrid } from '@/utils/portUtils';
+import { toMachineCardProps } from './toMachineCardProps';
 import { useFlowEngine } from '@/composables/useFlowEngine';
 import { useValidation } from '@/composables/useValidation';
 import { useDragScroll } from '@/composables/useDragScroll';
@@ -64,8 +64,7 @@ const selectedDevice = computed<PlacedDevice | null>(
 );
 
 /**
- * 選中設備轉成 MachineCard 的 props；找不到設備或機器定義時為 `null`，面板隨之隱藏。  \
- * 尺寸取目前旋轉後的顯示長寬。
+ * 選中設備轉成 MachineCard 的 props；找不到設備或機器定義時為 `null`，面板隨之隱藏。   * 卡片模式（一般／取貨口／存貨口）與欄位對應見 `toMachineCardProps`。
  * 目前配方取自引擎的匹配結果，缺少名稱時由卡片顯示佔位符號。
  */
 const selectedMachineCard = computed<MachineCardProps | null>(() => {
@@ -73,22 +72,18 @@ const selectedMachineCard = computed<MachineCardProps | null>(() => {
     if (!device) return null;
     const machine = getMachineById(device.machineType);
     if (!machine) return null;
-    /** 與畫布共用旋轉後尺寸，避免選取面板仍顯示旋轉前長寬。 */
-    const display = resolveDisplayGrid(machine.width, machine.height, device.rotation);
     /** 使用設備實例 ID，以區分同機型各自匹配到的配方。 */
-    const selectedRecipe = flowStore.deviceRecipeLabels?.get(device.id);
-    return {
-        id: device.id,
-        name: machine.name,
-        sizeText: `${display.widthCells}×${display.heightCells}`,
-        /** 負值（含 -1 資料未定義）不是耗電量，留給卡片顯示佔位符號 */
-        power: machine.power >= 0 ? `${machine.power}kW` : undefined,
-        /** 沒有機器圖的機型為 undefined，卡片改用內建占位圖 */
-        iconUrl: getMachineIconUrl(machine.id),
-        formulas: toMachineCardFormulas(machine, device.machineMode),
-        ...(selectedRecipe ? { selectedRecipe } : {}),
-    };
+    return toMachineCardProps(device, machine, flowStore.deviceRecipeLabels?.get(device.id));
 });
+
+/**
+ * 取貨口卡片點選素材：寫入設備產出（取代原本的 SourceOutputPanel 下拉）。   * 只呼叫 L1 高階 action，會進歷史；速率省略以沿用預設值。
+ * @param item 點選的素材，`name` 即物品 id
+ */
+function onSelectDepotItem(item: DepotTakeItem): void {
+    if (!selectedDeviceId.value) return;
+    layoutStore.setDevicePrimaryOutput(selectedDeviceId.value, item.name);
+}
 
 /** 左側物件資訊槽的 DOM；捲軸隱藏，改以按住左鍵拖曳捲動 */
 const devicePanelRef = ref<HTMLElement | null>(null);
@@ -198,10 +193,9 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
                 >
                     <MachineCard
                         v-bind="selectedMachineCard"
+                        @select-item="onSelectDepotItem"
                         @collapse="devicePanelHidden = true"
                     />
-                    <!-- C5：源設備才會渲染內容，非源設備此元件為空 -->
-                    <SourceOutputPanel v-if="selectedDevice" :device="selectedDevice" />
                 </aside>
                 <!--
                     放在 stage 內而非 aside 內：收合後 aside 寬度為 0，按鈕仍需留在畫面上。
