@@ -42,7 +42,8 @@ const flowStore: ReturnType<typeof useFlowStore> & {
 const selectedDeviceId = ref<string | null>(null);
 
 /**
- * 物件資訊卡片是否被使用者收起（點卡片右緣黃色三角形）。   * 只隱藏卡片、不清掉選取，避免影響其他依選取運作的功能；再點一次設備就重新顯示。
+ * 物件資訊卡片是否被使用者收起（點卡片右緣黃色三角形）。
+ * 只隱藏卡片、不清掉選取，避免影響其他依選取運作的功能；再點一次設備就重新顯示。
  */
 const devicePanelHidden = ref(false);
 
@@ -64,7 +65,8 @@ const selectedDevice = computed<PlacedDevice | null>(
 );
 
 /**
- * 選中設備轉成 MachineCard 的 props；找不到設備或機器定義時為 `null`，面板隨之隱藏。   * 卡片模式（一般／取貨口／存貨口）與欄位對應見 `toMachineCardProps`。
+ * 選中設備轉成 MachineCard 的 props；找不到設備或機器定義時為 `null`，面板隨之隱藏。
+ * 卡片模式（一般／取貨口／存貨口）與欄位對應見 `toMachineCardProps`。
  * 目前配方取自引擎的匹配結果，缺少名稱時由卡片顯示佔位符號。
  */
 const selectedMachineCard = computed<MachineCardProps | null>(() => {
@@ -77,7 +79,8 @@ const selectedMachineCard = computed<MachineCardProps | null>(() => {
 });
 
 /**
- * 取貨口卡片點選素材：寫入設備產出（取代原本的 SourceOutputPanel 下拉）。   * 只呼叫 L1 高階 action，會進歷史；速率省略以沿用預設值。
+ * 取貨口卡片點選素材：寫入設備產出（取代原本的 SourceOutputPanel 下拉）。
+ * 只呼叫 L1 高階 action，會進歷史；速率省略以沿用預設值。
  * @param item 點選的素材，`name` 即物品 id
  */
 function onSelectDepotItem(item: DepotTakeItem): void {
@@ -110,7 +113,8 @@ const { height: toolbarHeight } = useElementSize(toolbarRoot, undefined, { box: 
 const TOOLBAR_TAB_STRIP_HEIGHT = 32;
 
 /**
- * 右欄底部要讓給工具列面板的高度。   * 設計稿 `3650:132` 工具列橫跨全寬、右欄停在工具列面板上緣；工具列收合時右欄回到全高。
+ * 右欄底部要讓給工具列面板的高度。
+ * 設計稿 `3650:132` 工具列橫跨全寬、右欄停在工具列面板上緣；工具列收合時右欄回到全高。
  */
 const statsBottomInset = computed(() =>
     Math.max(0, Math.round(toolbarHeight.value) - TOOLBAR_TAB_STRIP_HEIGHT),

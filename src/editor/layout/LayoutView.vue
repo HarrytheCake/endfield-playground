@@ -167,7 +167,8 @@ const { offset, zoom, cellSize, minZoom, maxZoom, panBy, zoomAt, zoomBy, reset, 
     useGridViewport();
 
 /**
- * 把視角控制登記給頂欄（縮放滑桿以畫布中心為錨點、重置視角）；卸載時撤銷。   * 錨點用 viewBox 像素，與滾輪縮放一致。
+ * 把視角控制登記給頂欄（縮放滑桿以畫布中心為錨點、重置視角）；卸載時撤銷。
+ * 錨點用 viewBox 像素，與滾輪縮放一致。
  */
 onScopeDispose(
     registerViewportControls({
@@ -246,7 +247,8 @@ const renderedPorts = computed(() =>
     }),
 );
 /**
- * 畫面上要畫出的埠圓點；命中判斷仍用完整的 `renderedPorts`。   * 設計稿 `3650:132` 的設備只以邊緣箭頭表示方向、不畫埠點：
+ * 畫面上要畫出的埠圓點；命中判斷仍用完整的 `renderedPorts`。
+ * 設計稿 `3650:132` 的設備只以邊緣箭頭表示方向、不畫埠點：
  * 拉線中全部顯示供對準，平時只顯示游標所在設備的埠，保留「從埠拉線」的提示。
  */
 const visiblePorts = computed(() => {
@@ -289,7 +291,8 @@ function portOutward(ref: PortRef): Direction | undefined {
 }
 
 /**
- * 每條管線兩端接到的埠方向，交給 PipelineShape 決定端點格要畫直線或彎道。   * 起點沿埠朝外方向出埠；終點是進埠，方向為終點埠朝外的反向。
+ * 每條管線兩端接到的埠方向，交給 PipelineShape 決定端點格要畫直線或彎道。
+ * 起點沿埠朝外方向出埠；終點是進埠，方向為終點埠朝外的反向。
  */
 const pipelineEnds = computed(() => {
     const result = new Map<string, PipelineEndDirections>();

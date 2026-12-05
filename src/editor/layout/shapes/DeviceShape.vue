@@ -41,7 +41,8 @@ function firstUrl(files: Record<string, string>): string | undefined {
 }
 
 /**
- * 機器圖（`src/assets/machines/<機器 id>.webp`，與工具列、物件資訊卡同一組）：機器 id → 圖片網址。   * 圖檔由 `docs/harry/scripts/` 的抓圖腳本產生；以檔名作 key，不依賴 glob 回傳路徑的格式。
+ * 機器圖（`src/assets/machines/<機器 id>.webp`，與工具列、物件資訊卡同一組）：機器 id → 圖片網址。
+ * 圖檔由 `docs/harry/scripts/` 的抓圖腳本產生；以檔名作 key，不依賴 glob 回傳路徑的格式。
  */
 const machineFiles = import.meta.glob<string>('@/assets/machines/*.webp', {
     eager: true,

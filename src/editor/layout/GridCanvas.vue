@@ -248,7 +248,8 @@ function handleCanvasClick(event: MouseEvent): void {
 }
 
 /**
- * 每台設備交給 DeviceShape 的寬高（格）與旋轉；查不到機器定義的設備不畫外形，與舊版逐格方塊一致。   * `width`／`height` 是機器原始格數（週總表 W1130 契約），DeviceShape 依 `rotation` 自行對調；
+ * 每台設備交給 DeviceShape 的寬高（格）與旋轉；查不到機器定義的設備不畫外形，與舊版逐格方塊一致。
+ * `width`／`height` 是機器原始格數（週總表 W1130 契約），DeviceShape 依 `rotation` 自行對調；
  * 遮罩要蓋住實際佔格，因此另存旋轉後的 `displayWidth`／`displayHeight`。
  */
 const deviceSizes = computed(() => {
