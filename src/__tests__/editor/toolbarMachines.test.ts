@@ -51,10 +51,12 @@ describe('toolbarMachines', () => {
         expect(listToolbarMachines('基礎生產').find((r) => r.id === 'crusher')?.iconUrl).toBe(
             getMachineIconUrl('crusher'),
         );
-        expect(getMachineIconUrl('splitter')).toBeUndefined();
-        expect(listToolbarMachines('物流設備').find((r) => r.id === 'splitter')?.iconUrl).toBe(
-            undefined,
+        /** 物流元件圖由 fetch-item-icons.mjs 產生 */
+        expect(listToolbarMachines('物流設備').find((r) => r.id === 'splitter')?.iconUrl).toMatch(
+            /splitter.*\.webp/,
         );
+        /** 專案自訂的源／匯節點在遊戲裡沒有對應建築，沒有圖 */
+        expect(getMachineIconUrl('item_source')).toBeUndefined();
     });
 
     it('每個分類都有兩字顯示文字', () => {
