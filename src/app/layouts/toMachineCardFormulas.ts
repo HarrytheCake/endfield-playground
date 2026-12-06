@@ -12,7 +12,7 @@ import { getItemIconUrl } from './itemIcons';
 /**
  * 查圖用的物品名稱：瓶裝素材（`藍鐵瓶-清水`）換成瓶子本身（`藍鐵瓶`），因為圖示對照表 `icon-map.json` 只收瓶名。
  * 只用於查圖，卡片顯示的名稱仍是完整物品 id；依賴「`-` 前為瓶名」的 id 格式。
- * 
+ *
  * 意外修復, shirone, UTC+8, 2026/12/06, 23:00
  *
  * @param itemId 物品 id
