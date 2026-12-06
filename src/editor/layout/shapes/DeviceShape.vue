@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue';
 import { resolveMachineDef } from '@/data/machines';
+import type { Rotation } from '@/types/editor';
 import type { Machine } from '@/types/machine';
 import Electric from './Electric.vue';
 import {
@@ -178,10 +179,10 @@ const props = withDefaults(
         /** 設備高度（格，未旋轉時的尺寸）；未傳則取機器資料。旋轉後的寬高由元件自行換算 */
         height?: number;
         /**
-         * 順時針旋轉角度（0／90／180／270）：埠的位置與箭頭方向跟著轉，
-         * 90°、270° 時外框寬高對調；名稱、頭像、電池圖示保持正立。
+         * 順時針旋轉次數（0–3，每次 90°，與 `PlacedDevice.rotation` 同單位）：埠的位置與箭頭方向跟著轉，
+         * 1、3 時外框寬高對調；名稱、頭像、電池圖示保持正立。
          */
-        rotation?: 0 | 90 | 180 | 270;
+        rotation?: Rotation;
         /** 一格的像素大小；預設與佈局畫布一致 */
         gridSize?: number;
         /** 顯示名稱；查得到機器時以機器名稱為準 */
@@ -202,8 +203,8 @@ const machine = computed<Machine | undefined>(() => {
     return key ? resolveMachineDef(key) : undefined;
 });
 
-/** 順時針旋轉的 90° 次數（0～3）；接受任意 90 的倍數（含負數、360 以上） */
-const quarterTurns = computed(() => ((Math.round(props.rotation / 90) % 4) + 4) % 4);
+/** 順時針旋轉的 90° 次數（0～3）；型別已限定 0–3，這裡仍取模，防呆型別外的執行期值 */
+const quarterTurns = computed(() => ((props.rotation % 4) + 4) % 4);
 
 /** 未旋轉時的模式；指定的 mode 不存在時退回第一個 */
 const baseMode = computed(

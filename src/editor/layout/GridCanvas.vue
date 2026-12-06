@@ -110,17 +110,12 @@ interface RenderedDeviceSize {
     height: number;
 }
 
-/** DeviceShape 的 `rotation` 單位：順時針角度 */
-type DeviceRotationDegrees = 0 | 90 | 180 | 270;
-
 /** 已放置設備的外形：原始尺寸交給 DeviceShape，旋轉後尺寸給遮罩 */
 interface RenderedDeviceFootprint extends RenderedDeviceSize {
     /** 旋轉後寬度（格），即實際佔格 */
     displayWidth: number;
     /** 旋轉後高度（格），即實際佔格 */
     displayHeight: number;
-    /** 順時針旋轉角度 */
-    rotationDegrees: DeviceRotationDegrees;
 }
 
 /** 用於埠繪製的 plain 資料，沿用共用埠身分並明列世界連續格座標。 */
@@ -275,7 +270,7 @@ function handleCanvasClick(event: MouseEvent): void {
 }
 
 /**
- * 每台設備交給 DeviceShape 的寬高（格）與旋轉；查不到機器定義的設備不畫外形，與舊版逐格方塊一致。
+ * 每台設備交給 DeviceShape 的寬高（格）；查不到機器定義的設備不畫外形，與舊版逐格方塊一致。
  * `width`／`height` 是機器原始格數（週總表 W1130 契約），DeviceShape 依 `rotation` 自行對調；
  * 遮罩要蓋住實際佔格，因此另存旋轉後的 `displayWidth`／`displayHeight`。
  */
@@ -293,8 +288,6 @@ const deviceSizes = computed(() => {
             height: size.y,
             displayWidth: display.widthCells,
             displayHeight: display.heightCells,
-            /** store 存 0–3 步、DeviceShape 收角度 */
-            rotationDegrees: ((device.rotation ?? 0) * 90) as DeviceRotationDegrees,
         });
     }
 
@@ -390,7 +383,7 @@ const renderedPipelines = computed(() =>
                             :machine-type="device.machineType"
                             :width="deviceSizes.get(device.id)!.width"
                             :height="deviceSizes.get(device.id)!.height"
-                            :rotation="deviceSizes.get(device.id)!.rotationDegrees"
+                            :rotation="device.rotation"
                             :grid-size="props.cellSize"
                             :dragging="dragPreviewById.has(device.id)"
                             :selected="props.selectedDeviceIds?.has(device.id) ?? false"

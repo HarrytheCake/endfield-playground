@@ -5,6 +5,7 @@ import DeviceShape from './DeviceShape.vue';
 import ToolbarPanel from '@/editor/toolbar/ToolbarPanel.vue';
 import { usePlacementIntent } from '@/editor/toolbar/usePlacementIntent';
 import { getMachineById, machineList } from '@/data/machines';
+import type { Rotation as RotationSteps } from '@/types/editor';
 
 /**
  * DeviceShape 輸出的是 SVG 的 `<g>`，必須放進 `<svg>` 才看得到，且元件使用白色線條，需要深色底。
@@ -18,28 +19,31 @@ const svgStage = () => ({
         '</svg></div>',
 });
 
-/** DeviceShape 支援的旋轉角度（順時針） */
-type Rotation = 0 | 90 | 180 | 270;
+/**
+ * DeviceShape 的旋轉次數（順時針，每次 90°），與 `PlacedDevice.rotation` 同單位。
+ * 以別名引入，因為本檔另有名為 `Rotation` 的 story。
+ */
+type Rotation = RotationSteps;
 
-/** 四個旋轉角度，並排對照時使用 */
-const ALL_ROTATIONS: readonly Rotation[] = [0, 90, 180, 270];
+/** 四個旋轉次數，並排對照時使用 */
+const ALL_ROTATIONS: readonly Rotation[] = [0, 1, 2, 3];
 
 /**
- * 把 controls 傳來的值轉成合法的旋轉角度；沒給或不合法時為 0。
+ * 把 controls 傳來的值轉成合法的旋轉次數；沒給或不合法時為 0。
  * @param value args.rotation 的原始值
  */
 function toRotation(value: unknown): Rotation {
-    return value === 90 || value === 180 || value === 270 ? value : 0;
+    return value === 1 || value === 2 || value === 3 ? value : 0;
 }
 
 /**
- * 旋轉後設備佔的格數：90°、270° 時寬高對調。
+ * 旋轉後設備佔的格數：旋轉 1、3 次（90°、270°）時寬高對調。
  * @param w 未旋轉時的寬（格）
  * @param h 未旋轉時的高（格）
- * @param rotation 順時針旋轉角度
+ * @param rotation 順時針旋轉次數
  */
 function rotatedSize(w: number, h: number, rotation: Rotation): { w: number; h: number } {
-    return rotation === 90 || rotation === 270 ? { w: h, h: w } : { w, h };
+    return rotation % 2 === 1 ? { w: h, h: w } : { w, h };
 }
 
 /** 並排檢視用的單一項目 */
@@ -66,7 +70,7 @@ interface GridItem {
  * @param modeId 機器模式 id；省略則取第一個 mode
  * @param unpowered 是否為未接電狀態
  * @param selected 是否為被選取狀態
- * @param rotation 順時針旋轉角度；預設 0
+ * @param rotation 順時針旋轉次數（0–3）；預設 0
  */
 function machineItem(
     id: string,
@@ -80,7 +84,7 @@ function machineItem(
     const size = rotatedSize(machine?.width ?? 1, machine?.height ?? 1, rotation);
     const baseCaption = modeId ? `${id} / ${modeId}` : id;
     return {
-        caption: rotation === 0 ? baseCaption : `${baseCaption} · ${rotation}°`,
+        caption: rotation === 0 ? baseCaption : `${baseCaption} · ${rotation * 90}°`,
         props: { machineType: id, machineMode: modeId, rotation },
         cellsW: size.w,
         cellsH: size.h,
@@ -144,7 +148,7 @@ function gridRender(buildItems: (args: Record<string, unknown>) => GridItem[]) {
  * - `dragging`：拖曳中，設備維持原色，底框與邊線、箭頭 Opacity 70%，頭像圓框 Opacity 50%，放下後恢復
  * - `unpowered`：有名稱的機器會在名稱下方顯示電池圖示
  *
- * 旋轉（`rotation`，順時針 0／90／180／270）：
+ * 旋轉（`rotation`，順時針旋轉次數 0–3，每次 90°）：
  * - 埠的位置與箭頭方向跟著轉；90°、270° 時外框寬高對調
  * - 名稱、頭像、電池圖示保持正立，不跟著旋轉
  * - 長條機器的倒角側、分流器／匯流器的直線也會跟著轉
@@ -172,9 +176,9 @@ const meta = {
         gridSize: { control: { type: 'range', min: 12, max: 72, step: 2 } },
         rotation: {
             control: 'inline-radio',
-            options: [0, 90, 180, 270],
+            options: [0, 1, 2, 3],
             description:
-                '順時針旋轉角度：埠與箭頭跟著轉，90°／270° 寬高對調；名稱、頭像、電池保持正立',
+                '順時針旋轉次數（每次 90°）：埠與箭頭跟著轉，1、3 時寬高對調；名稱、頭像、電池保持正立',
         },
         dragging: {
             control: 'boolean',
@@ -431,7 +435,7 @@ export const GalleryAllModes: Story = {
  */
 export const Rotation: Story = {
     name: '旋轉：種植機液體模式（可切換角度）',
-    args: { machineType: 'planter', machineMode: 'liquid_mode', rotation: 90, gridSize: 28 },
+    args: { machineType: 'planter', machineMode: 'liquid_mode', rotation: 1, gridSize: 28 },
     decorators: [svgStage],
 };
 
@@ -482,27 +486,27 @@ export const RotationWithStates: Story = {
     args: { gridSize: 32 },
     render: gridRender(() => [
         {
-            ...machineItem('crusher', false, undefined, true, false, 90),
+            ...machineItem('crusher', false, undefined, true, false, 1),
             caption: 'crusher · 90° · 未接電',
         },
         {
-            ...machineItem('crusher', false, undefined, true, false, 180),
+            ...machineItem('crusher', false, undefined, true, false, 2),
             caption: 'crusher · 180° · 未接電',
         },
         {
-            ...machineItem('planter', false, 'liquid_mode', false, true, 90),
+            ...machineItem('planter', false, 'liquid_mode', false, true, 1),
             caption: 'planter · 90° · 選取',
         },
         {
-            ...machineItem('planter', true, 'liquid_mode', false, false, 270),
+            ...machineItem('planter', true, 'liquid_mode', false, false, 3),
             caption: 'planter · 270° · 拖曳中',
         },
         {
-            ...machineItem('thermal_pool', false, undefined, false, false, 90),
+            ...machineItem('thermal_pool', false, undefined, false, false, 1),
             caption: 'thermal_pool · 90°',
         },
         {
-            ...machineItem('power_pole', false, undefined, false, true, 90),
+            ...machineItem('power_pole', false, undefined, false, true, 1),
             caption: 'power_pole · 90° · 選取',
         },
     ]),
@@ -517,7 +521,7 @@ interface PlacedItem {
     /** 左上角所在格（欄、列） */
     col: number;
     row: number;
-    /** 順時針旋轉角度 */
+    /** 順時針旋轉次數（0–3） */
     rotation: Rotation;
 }
 
@@ -575,7 +579,7 @@ export const WithToolbar: Story = {
                 const machine = armed.value;
                 if (machine) {
                     const size = rotatedSize(machine.width, machine.height, armedRotation.value);
-                    return `已拿起：${machine.name}（${size.w}×${size.h}，${armedRotation.value}°）｜點畫布放下，R 旋轉，Esc 取消`;
+                    return `已拿起：${machine.name}（${size.w}×${size.h}，${armedRotation.value * 90}°）｜點畫布放下，R 旋轉，Esc 取消`;
                 }
                 return selectedKey.value === null
                     ? '點下方卡片拿起機器；單擊已放下的設備可選取'
@@ -656,12 +660,12 @@ export const WithToolbar: Story = {
             /** 順時針旋轉 90°：拿起中旋轉預覽，否則旋轉被選取的設備（以左上角為準） */
             function rotateClockwise() {
                 if (armed.value) {
-                    armedRotation.value = ((armedRotation.value + 90) % 360) as Rotation;
+                    armedRotation.value = ((armedRotation.value + 1) % 4) as Rotation;
                     updateHover();
                     return;
                 }
                 const target = placed.value.find((item) => item.key === selectedKey.value);
-                if (target) target.rotation = ((target.rotation + 90) % 360) as Rotation;
+                if (target) target.rotation = ((target.rotation + 1) % 4) as Rotation;
             }
 
             /**
