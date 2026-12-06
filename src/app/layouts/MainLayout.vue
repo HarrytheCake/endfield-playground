@@ -122,6 +122,32 @@ const statsBottomInset = computed(() =>
     Math.max(0, Math.round(toolbarHeight.value) - TOOLBAR_TAB_STRIP_HEIGHT),
 );
 
+/** 畫布與浮層的定位容器；高度與工具列的定位基準（workspace）相同 */
+const stageRef = ref<HTMLElement | null>(null);
+
+/** 定位容器目前的高度，供物件資訊卡計算可用高度 */
+const { height: stageHeight } = useElementSize(stageRef);
+
+/** 物件資訊卡頂端位置（設計稿 sample 3650:132：卡片左上角在 y=108，頂欄下方） */
+const DEVICE_PANEL_TOP = 108;
+
+/** 物件資訊卡底部與工具列（含視角分頁列）上緣的間距 */
+const DEVICE_PANEL_BOTTOM_GAP = 10;
+
+/**
+ * 物件資訊卡可用的最大高度：卡片底部停在工具列上方，不被工具列蓋住。
+ * 工具列收合時高度只剩分頁列，卡片可回到使用者拉伸的高度。
+ */
+const devicePanelMaxHeight = computed(() =>
+    Math.max(
+        0,
+        stageHeight.value -
+            DEVICE_PANEL_TOP -
+            Math.round(toolbarHeight.value) -
+            DEVICE_PANEL_BOTTOM_GAP,
+    ),
+);
+
 /** 正式頁共用的格子拓撲，讓驗證與產耗計算讀取同一組設備和連線。 */
 const topology = computed(() => {
     const { devices, pipelines } = layoutStore.toSnapshot();
@@ -181,7 +207,7 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
     <div class="editor-layout">
         <div class="area-workspace">
             <!-- 畫布與疊在其上的浮層共用同一個定位容器 -->
-            <div class="area-stage">
+            <div ref="stageRef" class="area-stage">
                 <div class="area-canvas">
                     <LayoutView
                         :selected-device-id="selectedDeviceId"
@@ -203,6 +229,7 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
                         <MachineCard
                             v-bind="selectedMachineCard"
                             :collapsed="devicePanelHidden"
+                            :max-height="devicePanelMaxHeight"
                             @select-item="onSelectDepotItem"
                             @collapse="devicePanelHidden = true"
                             @expand="devicePanelHidden = false"
@@ -308,13 +335,14 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
 /*
  * 寬度＝MachineCard 設計寬 451px＋右緣三角形凸出 10px，三角形不被裁切也不產生橫向溢出。
  * 卡片自帶底板，本槽不另鋪底色。高度隨卡片而不撐滿：卡片下方留給畫布接點擊。
- * 畫面比卡片矮時由本槽捲動；捲軸隱藏，改用滾輪或按住左鍵拖曳（useDragScroll）。
+ * 卡片高度由 `devicePanelMaxHeight` 限制在工具列上方；空間小於卡片最小高度時才由本槽捲動，
+ * 捲軸隱藏，改用滾輪或按住左鍵拖曳（useDragScroll）。
  */
 .area-device-panel {
     position: absolute;
-    /* 設計稿 sample 3650:132：卡片左上角在 (10, 108)，位於頂欄下方 */
+    /* 頂端同 DEVICE_PANEL_TOP（設計稿 y=108，頂欄下方）；左緣貼齊畫面（使用者 12-06 指定，稿上為 10px） */
     top: 108px;
-    left: 10px;
+    left: 0;
     z-index: 10;
     width: 461px;
     max-height: calc(100% - 108px);
@@ -324,18 +352,18 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
 }
 
 /*
- * 收起：整槽左移自身寬度，卡片右緣對齊畫面左緣，只露出移到卡片外側的三角形。
- * 三角形此時超出本槽寬度，改為 overflow: visible 才不會被裁掉。
+ * 收起：卡片右緣對齊畫面左緣，只露出移到卡片外側的三角形。
+ * 本槽寬度含右側 10px 三角形凸出，所以少移 10px；三角形此時超出本槽寬度，改為 overflow: visible 才不會被裁掉。
  */
 .area-device-panel.is-collapsed {
     overflow: visible;
-    transform: translateX(-100%);
+    transform: translateX(calc(-100% + 10px));
 }
 
-/* 選取／取消選取：連三角形一起滑出畫面左緣（多移 30px＝左距 10＋三角形外凸 20） */
+/* 選取／取消選取：連三角形一起滑出畫面左緣（收合後三角形外凸 20px，本槽已含 10px，再多移 10px） */
 .device-panel-enter-from,
 .device-panel-leave-to {
-    transform: translateX(calc(-100% - 30px));
+    transform: translateX(calc(-100% - 10px));
 }
 
 .area-device-panel::-webkit-scrollbar {
