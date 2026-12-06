@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import MachineCard from './Index.vue';
+import { ref } from 'vue';
+import MachineCard, { type DepotTakeItem } from './Index.vue';
 import fiberImage from '@/assets/items/purple_crystal_fiber.webp';
 import refineryImage from '@/assets/machines/refinery.webp';
 import depotTakeImage from '@/assets/machines/warehouse_output.webp';
@@ -146,7 +147,10 @@ export const Empty: Story = {
     },
 };
 
-/** 取貨口：選取的物品置頂且菱形亮起；搜尋列依名稱篩選，無結果時清單留空 */
+/**
+ * 取貨口：選取的物品置頂且菱形亮起；搜尋列依名稱篩選，無結果時清單留空。
+ * 卡片只發 `select-item`，由這裡扮演上層回寫 `selected`：點未選的改選它，點已選的取消。
+ */
 export const DepotTake: Story = {
     name: '倉庫取貨口',
     args: {
@@ -168,6 +172,27 @@ export const DepotTake: Story = {
             { name: 'Ferrium Bottle', image: fiberImage },
         ],
     },
+    render: (args) => ({
+        components: { MachineCard },
+        setup() {
+            /** 上層掌管的物品清單；卡片只讀 `selected`，點擊結果由 `onSelectItem` 回寫 */
+            const items = ref<DepotTakeItem[]>(args.type === 'depot-take' ? args.items : []);
+            /**
+             * 單選：點未選的物品改選它並取消其他；點已選的物品則全部取消。
+             *
+             * @param item 被點擊的物品（點擊前的狀態）
+             * @param index 該物品在 `items` 中的原始索引
+             */
+            const onSelectItem = (item: DepotTakeItem, index: number) => {
+                items.value = items.value.map((entry, i) => ({
+                    ...entry,
+                    selected: i === index && !item.selected,
+                }));
+            };
+            return { args, items, onSelectItem };
+        },
+        template: '<MachineCard v-bind="args" :items="items" @select-item="onSelectItem" />',
+    }),
 };
 
 /** 存貨口：列出正在存入的物品，點擊只切換樣式 */

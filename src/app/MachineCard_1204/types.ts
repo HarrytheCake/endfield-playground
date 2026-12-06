@@ -115,7 +115,7 @@ export type MachineCardProps =
 export interface MachineCardEmits {
     /** Regular 模式：點擊下半部配方時觸發，回傳點擊的配方資料與其於 `formulas` 中的索引 */
     (e: 'select-recipe', recipe: Formula, index: number): void;
-    /** Depot Take 模式：點擊下半部物品時觸發，回傳點擊的物品資料與其於 `items` 中的原始索引 */
+    /** Depot Take 模式：點擊下半部物品時觸發，回傳點擊的物品資料與其於 `items` 中的原始索引；選取與取消由上層改 `selected` 決定 */
     (e: 'select-item', item: DepotTakeItem, index: number): void;
     /** 點擊右緣黃色三角形時對外觸發，通知上層收起卡片 */
     (e: 'collapse'): void;
