@@ -8,7 +8,7 @@
  * - 其餘 → `regular`
  */
 
-import type { MachineCardProps } from '@/app/MachineCard_1204/types';
+import type { MachineCardProps } from '@/app/MachineCard/types';
 import { sourceMaterialOptions } from '@/editor/sourceOutput/sourceMaterialOptions';
 import { getMachineIconUrl } from '@/editor/toolbar/toolbarMachines';
 import type { PlacedDevice } from '@/types/layout';

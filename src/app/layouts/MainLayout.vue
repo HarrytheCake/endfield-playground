@@ -10,7 +10,7 @@ import type { StatsPanelProps } from '@/app/StatsPanel/types';
 import MachineCard, {
     type DepotTakeItem,
     type MachineCardProps,
-} from '@/app/MachineCard_1204/Index.vue';
+} from '@/app/MachineCard/Index.vue';
 import { useLayoutStore } from '@/store/layoutStore';
 import { useFlowStore } from '@/store/flowStore';
 import { useValidationStore } from '@/store/validationStore';

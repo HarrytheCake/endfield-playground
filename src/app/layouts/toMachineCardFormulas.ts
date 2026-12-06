@@ -4,7 +4,7 @@
  * 純函式，不讀 store；MainLayout 選中設備後呼叫。
  */
 
-import type { Formula, FormulaItem } from '@/app/MachineCard_1204/types';
+import type { Formula, FormulaItem } from '@/app/MachineCard/types';
 import { getRecipesForMachine } from '@/data/products';
 import { getMachineMode, type Machine } from '@/types/machine';
 import { getItemIconUrl } from './itemIcons';
