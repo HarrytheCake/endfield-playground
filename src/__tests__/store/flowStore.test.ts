@@ -55,6 +55,7 @@ function makeResult(partial: Partial<FlowEngineResult> = {}): FlowEngineResult {
         invalidChainUids: new Set(),
         totalPowerDemand: 0,
         totalPowerSupply: 0,
+        deviceRecipeLabels: new Map(),
         ...partial,
     };
 }
@@ -69,6 +70,7 @@ describe('useFlowStore — 初始狀態', () => {
         expect(store.edgeFlows.size).toBe(0);
         expect(store.nodeEfficiencies.size).toBe(0);
         expect(store.itemSummary).toEqual([]);
+        expect(store.deviceRecipeLabels.size).toBe(0);
         expect(store.sinkDeliveries.size).toBe(0);
         expect(store.congestedEdges.size).toBe(0);
         expect(store.invalidChainUids.size).toBe(0);
@@ -105,6 +107,7 @@ describe('applyResult()', () => {
             edgeFlows: new Map([['e1', makeEdgeFlow('e1', '源礦', 30)]]),
             nodeEfficiencies: new Map([['n1', 0.5]]),
             itemSummary: [makeItemSummary({ itemId: '源石粉末', produced: 30, consumed: 0 })],
+            deviceRecipeLabels: new Map([['crusher', '源石粉末(2s)']]),
             totalPowerDemand: 100,
             totalPowerSupply: 200,
         });
@@ -114,6 +117,7 @@ describe('applyResult()', () => {
         expect(store.edgeFlows.size).toBe(1);
         expect(store.nodeEfficiencies.get('n1')).toBe(0.5);
         expect(store.itemSummary[0].itemId).toBe('源石粉末');
+        expect(store.deviceRecipeLabels.get('crusher')).toBe('源石粉末(2s)');
         expect(store.totalPowerDemand).toBe(100);
         expect(store.totalPowerSupply).toBe(200);
     });
@@ -144,6 +148,7 @@ describe('reset()', () => {
             makeResult({
                 edgeFlows: new Map([['e1', makeEdgeFlow('e1', 'x', 1)]]),
                 itemSummary: [makeItemSummary({ itemId: 'x', produced: 1 })],
+                deviceRecipeLabels: new Map([['n1', 'x(1s)']]),
                 totalPowerDemand: 50,
             }),
         );
@@ -152,6 +157,7 @@ describe('reset()', () => {
 
         expect(store.edgeFlows.size).toBe(0);
         expect(store.itemSummary).toEqual([]);
+        expect(store.deviceRecipeLabels.size).toBe(0);
         expect(store.totalPowerDemand).toBe(0);
         expect(store.isCalculating).toBe(false);
     });
