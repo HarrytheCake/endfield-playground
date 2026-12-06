@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue';
 import { resolveMachineDef } from '@/data/machines';
+import type { Rotation } from '@/types/editor';
 import type { Machine } from '@/types/machine';
 import Electric from './Electric.vue';
 import {
@@ -41,9 +42,25 @@ function firstUrl(files: Record<string, string>): string | undefined {
 }
 
 /**
+ * 機器圖（`src/assets/machines/<機器 id>.webp`，與工具列、物件資訊卡同一組）：機器 id → 圖片網址。
+ * 圖檔由 `docs/harry/scripts/` 的抓圖腳本產生；以檔名作 key，不依賴 glob 回傳路徑的格式。
+ */
+const machineFiles = import.meta.glob<string>('@/assets/machines/*.webp', {
+    eager: true,
+    import: 'default',
+});
+const MACHINE_FILE_URLS: Readonly<Record<string, string>> = Object.fromEntries(
+    Object.entries(machineFiles).map(([path, url]) => [
+        path.slice(path.lastIndexOf('/') + 1, -'.webp'.length),
+        url,
+    ]),
+);
+
+/**
  * 頭像圖片：機器 id → 圖片網址。沒登記或檔案不存在時，仍會保留空的圓框。
+ * 預設取機器圖；這裡登記的專用圖（如種植機圖樣）優先。
  *
- * 之後新增圖片：先加一組 glob，再到這裡加一行對應，例如
+ * 之後新增專用圖：先加一組 glob，再到這裡加一行對應，例如
  *   const crusherFiles = import.meta.glob<string>('@/assets/icon/（你決定的檔名）', {
  *       eager: true,
  *       import: 'default',
@@ -51,7 +68,8 @@ function firstUrl(files: Record<string, string>): string | undefined {
  *   crusher: firstUrl(crusherFiles),
  */
 const MACHINE_ICON_URLS: Readonly<Record<string, string | undefined>> = {
-    planter: firstUrl(planterFiles),
+    ...MACHINE_FILE_URLS,
+    planter: firstUrl(planterFiles) ?? MACHINE_FILE_URLS.planter,
 };
 
 /** 有頭像圓框、但不顯示機器名稱的機器 */
@@ -88,6 +106,39 @@ const INWARD_ANGLE: Record<PortSide, number> = {
 /** 1×1 的橋類機器：四邊各畫一組對稱重疊箭頭，不依埠資料 */
 const BRIDGE_IDS: ReadonlySet<string> = new Set(['logistics_bridge', 'pipe_bridge']);
 
+// ─── 旋轉 ─────────────────────────────────────────────────────────────
+/** 順時針轉 90° 時，各邊會變成哪一邊 */
+const NEXT_SIDE: Record<PortSide, PortSide> = {
+    top: 'right',
+    right: 'bottom',
+    bottom: 'left',
+    left: 'top',
+};
+
+/**
+ * 把一個埠順時針旋轉 quarterTurns 個 90°，回傳旋轉後的邊與格序。
+ *
+ * 每轉 90° 的換算（h 為這一步轉之前的設備高度，轉完寬高對調）：
+ * - 上 → 右、下 → 左：格序不變
+ * - 右 → 下、左 → 上：格序變成 h − 1 − 原格序（沿邊方向反過來）
+ * @param port 未旋轉時的埠
+ * @param baseW 未旋轉時的設備寬度（格）
+ * @param baseH 未旋轉時的設備高度（格）
+ * @param quarterTurns 順時針旋轉的 90° 次數
+ */
+function rotatePort(port: PortDef, baseW: number, baseH: number, quarterTurns: number): PortDef {
+    let side = port.side;
+    let offset = port.offset;
+    let w = baseW;
+    let h = baseH;
+    for (let i = 0; i < quarterTurns; i += 1) {
+        if (side === 'right' || side === 'left') offset = h - 1 - offset;
+        side = NEXT_SIDE[side];
+        [w, h] = [h, w];
+    }
+    return { ...port, side, offset };
+}
+
 // ─── 拖曳時的頭像透明度 ───────────────────────────────────────────────
 /** 拖曳中：頭像圓框的 Opacity */
 const DRAG_AVATAR_OPACITY = 0.5;
@@ -123,10 +174,15 @@ const props = withDefaults(
         machineType?: string;
         /** 機器模式 id（決定埠位）；預設取該機器第一個 mode */
         machineMode?: string;
-        /** 設備寬度（格）；未傳則取機器資料 */
+        /** 設備寬度（格，未旋轉時的尺寸）；未傳則取機器資料。旋轉後的寬高由元件自行換算 */
         width?: number;
-        /** 設備高度（格）；未傳則取機器資料 */
+        /** 設備高度（格，未旋轉時的尺寸）；未傳則取機器資料。旋轉後的寬高由元件自行換算 */
         height?: number;
+        /**
+         * 順時針旋轉次數（0–3，每次 90°，與 `PlacedDevice.rotation` 同單位）：埠的位置與箭頭方向跟著轉，
+         * 1、3 時外框寬高對調；名稱、頭像、電池圖示保持正立。
+         */
+        rotation?: Rotation;
         /** 一格的像素大小；預設與佈局畫布一致 */
         gridSize?: number;
         /** 顯示名稱；查得到機器時以機器名稱為準 */
@@ -138,7 +194,7 @@ const props = withDefaults(
         /** 設備目前沒有接電（收到「未接電」訊號）時為 true，會顯示電池圖示 */
         unpowered?: boolean;
     }>(),
-    { gridSize: 28, dragging: false, selected: false, unpowered: false },
+    { gridSize: 28, dragging: false, selected: false, unpowered: false, rotation: 0 },
 );
 
 /** 查到的機器定義；查不到時為 undefined（只畫外框與文字） */
@@ -147,13 +203,35 @@ const machine = computed<Machine | undefined>(() => {
     return key ? resolveMachineDef(key) : undefined;
 });
 
-/** 目前模式；指定的 mode 不存在時退回第一個 */
-const mode = computed(
+/** 順時針旋轉的 90° 次數（0～3）；型別已限定 0–3，這裡仍取模，防呆型別外的執行期值 */
+const quarterTurns = computed(() => ((props.rotation % 4) + 4) % 4);
+
+/** 未旋轉時的模式；指定的 mode 不存在時退回第一個 */
+const baseMode = computed(
     () => machine.value?.modes.find((m) => m.id === props.machineMode) ?? machine.value?.modes[0],
 );
 
-const cellsW = computed(() => props.width ?? machine.value?.width ?? 1);
-const cellsH = computed(() => props.height ?? machine.value?.height ?? 1);
+/** 未旋轉時的寬高（格） */
+const baseCellsW = computed(() => props.width ?? machine.value?.width ?? 1);
+const baseCellsH = computed(() => props.height ?? machine.value?.height ?? 1);
+
+/** 目前模式：埠已換算到旋轉後的邊與格序，後面的繪製都用這個，不必再管旋轉 */
+const mode = computed(() => {
+    const base = baseMode.value;
+    if (!base || quarterTurns.value === 0) return base;
+    const rotate = (port: PortDef) =>
+        rotatePort(port, baseCellsW.value, baseCellsH.value, quarterTurns.value);
+    return {
+        ...base,
+        input_ports: base.input_ports.map(rotate),
+        output_ports: base.output_ports.map(rotate),
+    };
+});
+
+/** 旋轉後的寬高（格）：90°、270° 時對調 */
+const isSwapped = computed(() => quarterTurns.value % 2 === 1);
+const cellsW = computed(() => (isSwapped.value ? baseCellsH.value : baseCellsW.value));
+const cellsH = computed(() => (isSwapped.value ? baseCellsW.value : baseCellsH.value));
 const displayName = computed(() => machine.value?.name ?? props.label);
 
 const pixelWidth = computed(() => cellsW.value * props.gridSize);
@@ -399,7 +477,12 @@ const markers = computed(() => {
 </script>
 
 <template>
-    <g data-testid="device-shape" :data-dragging="props.dragging" :data-selected="props.selected">
+    <g
+        data-testid="device-shape"
+        :data-dragging="props.dragging"
+        :data-selected="props.selected"
+        :data-rotation="props.rotation"
+    >
         <!-- 供電樁類：整個交給 Electric.vue（圓形外框、中央圖示） -->
         <Electric
             v-if="isElectric"

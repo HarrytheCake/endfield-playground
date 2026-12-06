@@ -80,6 +80,37 @@ describe('getPipelineTiles — 彎道', () => {
     });
 });
 
+describe('getPipelineTiles — 端點接埠方向', () => {
+    it('起點埠朝上、路徑向右：第一格畫成彎道（向上出埠再右轉）', () => {
+        const tiles = getPipelineTiles([p(0, 0), p(2, 0)], 'belt', { start: { x: 0, y: -1 } });
+        expect(tiles[0]).toEqual({ x: 0, y: 0, shape: 'curve', rotate: 0, mirrored: false });
+        expect(tiles[1].shape).toBe('straight');
+    });
+
+    it('向右走、終點埠在下方：最後一格畫成彎道（右轉向下進埠）', () => {
+        const tiles = getPipelineTiles([p(0, 0), p(2, 0)], 'belt', { end: { x: 0, y: 1 } });
+        expect(tiles[2].shape).toBe('curve');
+        expect(tiles[0].shape).toBe('straight');
+    });
+
+    it('埠方向與路徑同向：維持直線', () => {
+        const tiles = getPipelineTiles([p(0, 0), p(2, 0)], 'belt', {
+            start: { x: 1, y: 0 },
+            end: { x: 1, y: 0 },
+        });
+        expect(tiles.every((t) => t.shape === 'straight')).toBe(true);
+    });
+
+    it('單格管線：兩端方向決定彎道', () => {
+        const tiles = getPipelineTiles([p(0, 0), p(0, 0)], 'belt', {
+            start: { x: 0, y: -1 },
+            end: { x: 1, y: 0 },
+        });
+        expect(tiles).toHaveLength(1);
+        expect(tiles[0].shape).toBe('curve');
+    });
+});
+
 describe('getPipelineTiles — 非法輸入', () => {
     it('空路徑：回傳空陣列', () => {
         expect(getPipelineTiles([], 'belt')).toEqual([]);

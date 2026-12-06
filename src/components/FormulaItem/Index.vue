@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FormulaItemProps } from './types';
-import defaultItemImage from './item.png';
+import defaultItemImage from '@/assets/items/missing.webp';
 
 /** 配方物品圖示標籤元件（純展示 L3 元件）之屬性定義 */
 defineProps<FormulaItemProps>();
@@ -29,14 +29,14 @@ defineProps<FormulaItemProps>();
     flex-direction: column;
     align-items: center;
     gap: 3px;
-    width: 71px;
+    /* 寬度隨名稱撐開（最少 71px），圖示恆在字塊中間正上方 */
+    min-width: 71px;
     flex-shrink: 0;
     box-sizing: border-box;
 }
 
 /* item-name */
 .item-name {
-    width: 71px;
     min-height: 18px;
     font-style: normal;
     font-weight: 400;

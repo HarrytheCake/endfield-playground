@@ -46,6 +46,29 @@ export function getMachineIconUrl(machineId: string): string | undefined {
     return machineIconUrls.get(machineId);
 }
 
+/**
+ * 工具列專用機器圖（`src/assets/machines/toolbar/<Machine.id>.webp`）：機器 id → 打包後 URL。  \
+ * 與原圖同源，但去掉遊戲大圖示底部的淡出，底座才會實心疊在卡片黃色底線上（設計稿 Tools Selection）。
+ * 由同一支腳本的 `--toolbar-icons` 產生；物件資訊卡與畫布頭像仍用原圖。
+ */
+const toolbarMachineIconUrls = new Map(
+    Object.entries(
+        import.meta.glob<string>('@/assets/machines/toolbar/*.webp', {
+            eager: true,
+            import: 'default',
+        }),
+    ).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url]),
+);
+
+/**
+ * 依機器 id 查工具列用的圖片 URL；沒有工具列專用圖時退回原圖。
+ * @param machineId Machine.id
+ * @returns 兩種圖都沒有時為 `undefined`
+ */
+export function getToolbarMachineIconUrl(machineId: string): string | undefined {
+    return toolbarMachineIconUrls.get(machineId) ?? getMachineIconUrl(machineId);
+}
+
 /** 攤平後供工具列／下游卡片使用的列 */
 export interface ToolbarMachineRow {
     /** Machine.id */
@@ -58,7 +81,7 @@ export interface ToolbarMachineRow {
     width: number;
     /** 原始高（格） */
     height: number;
-    /** 機器圖 URL；沒有圖的機型為 `undefined` */
+    /** 工具列用機器圖 URL（優先取去掉底部淡出的版本）；沒有圖的機型為 `undefined` */
     iconUrl?: string;
 }
 
@@ -79,7 +102,7 @@ export function toToolbarMachineRow(machine: Machine): ToolbarMachineRow {
         sizeText: formatMachineSizeText(machine),
         width: machine.width,
         height: machine.height,
-        iconUrl: getMachineIconUrl(machine.id),
+        iconUrl: getToolbarMachineIconUrl(machine.id),
     };
 }
 

@@ -49,7 +49,7 @@ export const Dragging: Story = {
     name: '設備拿起／淺藍預覽',
     args: {
         ...Connected.args,
-        deviceDragPreview: { deviceId: 'src', position: { x: 2, y: 3, z: 0 } },
+        deviceDragPreview: [{ deviceId: 'src', position: { x: 2, y: 3, z: 0 }, rotation: 0 }],
     },
 };
 
@@ -64,7 +64,7 @@ export const UnknownDragDevice: Story = {
     name: '設備拿起／未知設備',
     args: {
         ...Connected.args,
-        deviceDragPreview: { deviceId: 'missing', position: { x: 2, y: 3, z: 0 } },
+        deviceDragPreview: [{ deviceId: 'missing', position: { x: 2, y: 3, z: 0 }, rotation: 0 }],
     },
 };
 

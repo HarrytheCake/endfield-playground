@@ -345,13 +345,16 @@ function handleMachineClick(row: ToolbarMachineRow) {
                                     "
                                 ></div>
 
-                                <!-- 機器圖：100x100，疊在底板之上；沒有圖的機型留空 -->
+                                <!--
+                                    機器圖：100x100，疊在底板與黃色底線之上；沒有圖的機型留空。
+                                    工具列用圖的底座實心延伸到圖片底緣，裁掉底線以下 5px，底座停在底線下緣。
+                                -->
                                 <img
                                     v-if="machine.iconUrl"
                                     :src="machine.iconUrl"
                                     alt=""
                                     draggable="false"
-                                    class="absolute top-0 left-0 size-[100px] object-contain"
+                                    class="absolute top-0 left-0 size-[100px] object-contain [clip-path:inset(0_0_5px_0)]"
                                 />
 
                                 <!-- 文字層 -->

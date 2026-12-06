@@ -8,6 +8,9 @@
  *   node docs/harry/scripts/fetch-factory-machine-craft-table.mjs --dry-run
  *   node docs/harry/scripts/fetch-factory-machine-craft-table.mjs --webp-only
  *     （不連網，只把本機既有的 icons/*.png 轉成 WebP 並匯出前端用圖）
+ *   node docs/harry/scripts/fetch-factory-machine-craft-table.mjs --toolbar-icons
+ *     （不重抓資料表，只依本機 FactoryBuildingItemTable.json 補下載缺少的 PNG，
+ *      產生工具列專用、去掉底部淡出的 src/assets/machines/toolbar/<機器 id>.webp；見 exportToolbarIcons）
  *
  * 流程：
  *   1. GET manifest.json，用 manifest.latest 對應 versions[] 找出該版本的 tableCfgPath
@@ -27,7 +30,14 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+    copyFileSync,
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    readFileSync,
+    writeFileSync,
+} from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -38,8 +48,17 @@ const ICON_DEST_DIR = join(HARRY_ROOT, 'dev', 'icons');
 /** 前端打包用的機器圖目錄；檔名用專案的機器 id，前端不必再查遊戲 buildingId */
 const MACHINE_ASSET_DIR = join(HARRY_ROOT, '..', '..', 'src', 'assets', 'machines');
 
+/** 工具列專用的機器圖目錄（去掉底部淡出）；與 MACHINE_ASSET_DIR 分開，物件資訊卡與畫布頭像仍用原圖 */
+const TOOLBAR_ASSET_DIR = join(MACHINE_ASSET_DIR, 'toolbar');
+
 /** WebP 輸出邊長（px）：工具列卡片顯示 100px，留 2 倍給高 DPI 螢幕 */
 const WEBP_SIZE = 200;
+
+/**
+ * 只在圖片下方這個比例以下尋找淡出：遊戲大圖示的淡出約從 83% 高度開始，
+ * 上方的列即使最大 alpha 不到 255（圖案沒碰到上緣）也不是淡出，不能還原。
+ */
+const FADE_SEARCH_START_RATIO = 0.75;
 
 /**
  * 專案機器 id（src/data/machines.ts 的 Machine.id）→ 遊戲 buildingId。
@@ -122,6 +141,7 @@ function extractReferencedIds(rawText) {
 
 const dryRun = process.argv.includes('--dry-run');
 const webpOnly = process.argv.includes('--webp-only');
+const toolbarIconsOnly = process.argv.includes('--toolbar-icons');
 
 /**
  * 將 repo 相對路徑印成可讀字串。
@@ -267,10 +287,197 @@ function exportWebpIcons() {
     );
 }
 
+/**
+ * 讀 PNG 檔頭（IHDR）的寬高，不必整張解碼。
+ * @param {string} pngPath
+ * @returns {{ width: number, height: number }}
+ */
+function readPngSize(pngPath) {
+    const header = readFileSync(pngPath).subarray(16, 24);
+    return { width: header.readUInt32BE(0), height: header.readUInt32BE(4) };
+}
+
+/**
+ * 以 ffmpeg 把 PNG 解成 RGBA 原始像素（straight alpha，淡出區的顏色仍保留）。
+ * @param {string} pngPath
+ * @returns {Buffer | null} 解碼失敗時為 null
+ */
+function decodeRgba(pngPath) {
+    const result = spawnSync(
+        'ffmpeg',
+        ['-loglevel', 'error', '-i', pngPath, '-f', 'rawvideo', '-pix_fmt', 'rgba', 'pipe:1'],
+        { maxBuffer: 64 * 1024 * 1024 },
+    );
+    return result.status === 0 ? result.stdout : null;
+}
+
+/**
+ * 以 ffmpeg 把 RGBA 原始像素縮成 WEBP_SIZE 見方並存成 WebP。
+ * @param {Buffer} rgba
+ * @param {number} width
+ * @param {number} height
+ * @param {string} webpPath
+ * @returns {boolean} 是否成功
+ */
+function encodeRgbaToWebp(rgba, width, height, webpPath) {
+    const result = spawnSync(
+        'ffmpeg',
+        [
+            '-y',
+            '-loglevel',
+            'error',
+            '-f',
+            'rawvideo',
+            '-pix_fmt',
+            'rgba',
+            '-s',
+            `${width}x${height}`,
+            '-i',
+            'pipe:0',
+            '-vf',
+            `scale=${WEBP_SIZE}:${WEBP_SIZE}:flags=lanczos`,
+            '-c:v',
+            'libwebp',
+            '-quality',
+            '90',
+            webpPath,
+        ],
+        { input: rgba, encoding: 'buffer' },
+    );
+    return result.status === 0;
+}
+
+/**
+ * 估計遊戲大圖示底部的淡出漸層：每列取所有圖示的最大 alpha ÷ 255。
+ * 淡出是同一條垂直漸層乘在 alpha 上，圖案延伸到底部的圖示（多數生產機器）在每列都會碰到漸層上限，
+ * 取最大值即得漸層；再強制由上往下不遞增，壓掉個別圖示的雜訊。搜尋起點以上一律視為 1（不淡出）。
+ * @param {Buffer[]} images 同尺寸的 RGBA 像素
+ * @param {number} width
+ * @param {number} height
+ * @returns {number[]} 每列的漸層係數（0–1）
+ */
+function estimateBottomFade(images, width, height) {
+    const searchStart = Math.floor(height * FADE_SEARCH_START_RATIO);
+    const fade = [];
+    for (let y = 0; y < height; y++) {
+        if (y < searchStart) {
+            fade.push(1);
+            continue;
+        }
+        let max = 0;
+        for (const rgba of images) {
+            for (let x = 0; x < width; x++) max = Math.max(max, rgba[(y * width + x) * 4 + 3]);
+        }
+        fade.push(Math.min(max / 255, fade[y - 1]));
+    }
+    return fade;
+}
+
+/**
+ * 把每列 alpha 除以淡出係數，還原被淡出的底座；邊緣半透明的反鋸齒也等比例還原。
+ * @param {Buffer} rgba 會被就地修改
+ * @param {number} width
+ * @param {number[]} fade estimateBottomFade 的結果
+ */
+function removeBottomFade(rgba, width, fade) {
+    fade.forEach((factor, y) => {
+        if (factor >= 1) return;
+        const divisor = Math.max(factor, 1 / 255);
+        for (let x = 0; x < width; x++) {
+            const i = (y * width + x) * 4 + 3;
+            rgba[i] = Math.min(255, Math.round(rgba[i] / divisor));
+        }
+    });
+}
+
+/**
+ * 產生工具列專用的機器圖：去掉遊戲大圖示底部的淡出，讓底座實心疊在卡片黃色底線上（設計稿 Tools Selection）。
+ * 原圖仍給物件資訊卡與畫布頭像使用，不受影響。
+ * @param {{ download: boolean }} options `download` 為 true 時，依本機 FactoryBuildingItemTable.json 補下載缺少的 PNG
+ */
+async function exportToolbarIcons({ download }) {
+    const probe = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' });
+    if (probe.error || probe.status !== 0) {
+        console.warn('[fetch-factory-machine-craft-table] 找不到 ffmpeg，略過工具列用圖');
+        return;
+    }
+    if (!existsSync(ICON_DEST_DIR)) mkdirSync(ICON_DEST_DIR, { recursive: true });
+
+    if (download) {
+        const tablePath = join(DEST_DIR, BUILDING_ITEM_TABLE_NAME);
+        if (!existsSync(tablePath)) {
+            console.warn(
+                `[fetch-factory-machine-craft-table] 缺少 ${rel(tablePath)}，請先跑一次完整模式`,
+            );
+            return;
+        }
+        const itemIdByBuildingId = new Map(
+            Object.values(
+                /** @type {Record<string, { buildingId: string, itemId: string }>} */ (
+                    JSON.parse(readFileSync(tablePath, 'utf8'))
+                ),
+            ).map((entry) => [entry.buildingId, entry.itemId]),
+        );
+        for (const buildingId of Object.values(MACHINE_ICON_BUILDING_ID)) {
+            const pngPath = join(ICON_DEST_DIR, `${buildingId}.png`);
+            const itemId = itemIdByBuildingId.get(buildingId);
+            if (existsSync(pngPath) || !itemId) continue;
+            const buffer = await fetchBinary(`${ICON_SHEET_URL}/${itemId}.png`);
+            if (buffer) writeFileSync(pngPath, buffer);
+        }
+    }
+
+    /** @type {{ machineId: string, rgba: Buffer, width: number, height: number }[]} */
+    const sources = [];
+    for (const [machineId, buildingId] of Object.entries(MACHINE_ICON_BUILDING_ID)) {
+        const pngPath = join(ICON_DEST_DIR, `${buildingId}.png`);
+        if (!existsSync(pngPath)) continue;
+        const rgba = decodeRgba(pngPath);
+        if (rgba) sources.push({ machineId, rgba, ...readPngSize(pngPath) });
+    }
+    if (sources.length === 0) {
+        console.warn('[fetch-factory-machine-craft-table] 沒有可用的 PNG，略過工具列用圖');
+        return;
+    }
+
+    /** 漸層只用與第一張同尺寸的圖估計；尺寸不同的圖略過，避免列號對不上 */
+    const { width, height } = sources[0];
+    const sameSize = sources.filter((s) => s.width === width && s.height === height);
+    const fade = estimateBottomFade(
+        sameSize.map((s) => s.rgba),
+        width,
+        height,
+    );
+    const fadeStart = fade.findIndex((factor) => factor < 1);
+    console.log(
+        `[fetch-factory-machine-craft-table] 淡出漸層：自第 ${fadeStart}/${height} 列開始，最底列係數 ${fade[height - 1].toFixed(3)}`,
+    );
+
+    if (!existsSync(TOOLBAR_ASSET_DIR)) mkdirSync(TOOLBAR_ASSET_DIR, { recursive: true });
+    let exported = 0;
+    for (const { machineId, rgba } of sameSize) {
+        removeBottomFade(rgba, width, fade);
+        if (encodeRgbaToWebp(rgba, width, height, join(TOOLBAR_ASSET_DIR, `${machineId}.webp`)))
+            exported++;
+    }
+    console.log(
+        `[fetch-factory-machine-craft-table] 工具列用圖：已匯出 ${exported}/${Object.keys(MACHINE_ICON_BUILDING_ID).length} 張到 ${rel(TOOLBAR_ASSET_DIR)}（尺寸不符略過 ${sources.length - sameSize.length} 張）`,
+    );
+}
+
 async function main() {
+    if (toolbarIconsOnly) {
+        console.log(
+            '[fetch-factory-machine-craft-table] 模式：toolbar-icons（只補下載缺少的圖示 PNG）',
+        );
+        await exportToolbarIcons({ download: true });
+        return;
+    }
+
     if (webpOnly) {
         console.log('[fetch-factory-machine-craft-table] 模式：webp-only（不連網）');
         exportWebpIcons();
+        await exportToolbarIcons({ download: false });
         return;
     }
 
@@ -399,6 +606,7 @@ async function main() {
 
     console.log('');
     exportWebpIcons();
+    await exportToolbarIcons({ download: false });
 }
 
 main();

@@ -12,7 +12,7 @@ import { getPipelineOccupiedCells, isAxisAlignedPath } from '@/utils/layout/pipe
 export type PipelineKind = 'belt' | 'pipe';
 
 /** 單位方向向量；y 向下為正，與畫布座標一致 */
-interface Direction {
+export interface Direction {
     x: number;
     y: number;
 }
@@ -49,6 +49,18 @@ const BASE_ORIENTATION = {
         exit: { x: 0, y: -1 },
     },
 } as const satisfies Record<PipelineKind, { flow: Direction; enter: Direction; exit: Direction }>;
+
+/**
+ * 管線兩端接到的埠方向（行進方向）。
+ * 端點格是埠外側的錨點格，路徑本身看不出埠朝哪邊；有接埠時由呼叫端補上，
+ * 讓端點格在「出埠後立刻轉彎」或「轉彎後進埠」時畫成彎道。
+ */
+export interface PipelineEndDirections {
+    /** 從起點埠進入第一格的行進方向（起點埠朝外的方向）；未接埠時省略 */
+    start?: Direction;
+    /** 從最後一格進入終點埠的行進方向（終點埠朝外方向的反向）；未接埠時省略 */
+    end?: Direction;
+}
 
 /** 預設朝右：單格路徑沒有鄰居可以參照時使用 */
 const FACING_RIGHT: Direction = { x: 1, y: 0 };
@@ -90,12 +102,17 @@ function stepBetween(a: Position, b: Position): Direction | null {
  *
  * @param waypoints 依序連接的格座標路徑
  * @param kind 管線種類，決定素材的原始朝向
+ * @param ends 兩端接到的埠方向；省略時端點格沿唯一鄰居方向畫直線
  * @returns 依路徑順序排列的逐格素材
  * @example
  * getPipelineTiles([{ x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }], 'belt');
  * // [{ x: 0, y: 0, shape: 'straight', rotate: 0, mirrored: false }, ...]
  */
-export function getPipelineTiles(waypoints: Position[], kind: PipelineKind): PipelineTile[] {
+export function getPipelineTiles(
+    waypoints: Position[],
+    kind: PipelineKind,
+    ends: PipelineEndDirections = {},
+): PipelineTile[] {
     if (waypoints.length === 0 || !isAxisAlignedPath(waypoints)) {
         return [];
     }
@@ -104,9 +121,10 @@ export function getPipelineTiles(waypoints: Position[], kind: PipelineKind): Pip
     const base = BASE_ORIENTATION[kind];
 
     return cells.map((cell, i): PipelineTile => {
-        const incoming = i > 0 ? stepBetween(cells[i - 1], cell) : null;
-        const outgoing = i < cells.length - 1 ? stepBetween(cell, cells[i + 1]) : null;
-        /** 頭尾格只有一側鄰居：沿唯一的方向畫直線 */
+        const incoming = i > 0 ? stepBetween(cells[i - 1], cell) : (ends.start ?? null);
+        const outgoing =
+            i < cells.length - 1 ? stepBetween(cell, cells[i + 1]) : (ends.end ?? null);
+        /** 頭尾格沒接埠時只有一側鄰居：沿唯一的方向畫直線 */
         const enter = incoming ?? outgoing ?? FACING_RIGHT;
         const exit = outgoing ?? incoming ?? FACING_RIGHT;
         const turn = turnOf(enter, exit);
