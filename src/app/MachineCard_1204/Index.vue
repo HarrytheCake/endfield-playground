@@ -50,6 +50,7 @@ const orderedRecipes = computed(() => {
     ];
 });
 
+/** 上半部「目前配方」顯示文字；上層未傳 `selectedRecipe` 時顯示 `-` */
 const currentRecipeText = computed(() => regular.value?.selectedRecipe || '-');
 
 /** 白線下箭頭：上半部超過 5 行時可展開顯示全部物品；預設收合，切換機器時重置 */
@@ -72,7 +73,7 @@ const itemField = computed(() => {
     const rowsBefore = props.type === 'regular' ? 2 : 1;
     const extraRows = Math.max(0, rowsBefore + all.length - MAX_INFO_ROWS);
     if (extraRows === 0 || infoExpanded.value) return { label, lines: all, extraRows };
-    // 收合：只留到第 5 行，第 5 行尾端加「...」
+    /** 收合：只留到第 5 行，第 5 行尾端加「...」 */
     const lines = all.slice(0, MAX_INFO_ROWS - rowsBefore);
     lines[lines.length - 1] += '...';
     return { label, lines, extraRows };
@@ -83,12 +84,16 @@ const lowerTop = computed(
     () => LOWER_TOP + (infoExpanded.value ? itemField.value.extraRows * INFO_ROW_PITCH : 0),
 );
 
+/** 可用配方一覽的捲動容器，交給 `useDragScroll` 支援拖曳捲動 */
 const listRef = ref<HTMLElement | null>(null);
 useDragScroll(listRef);
 
+/** 卡片根元素，拉伸時用來量測頂端位置以算出可拉到的最大高度 */
 const rootRef = ref<HTMLElement | null>(null);
+/** 卡片目前高度（px）；保留拉伸高度時共用模組層級的 `persistedHeight`，否則每個實例各自一份 */
 const height = PERSIST_RESIZED_HEIGHT ? persistedHeight : ref(DEFAULT_HEIGHT);
 
+/** 不保留拉伸高度時，切換設備就把高度重置回設計稿高度 */
 if (!PERSIST_RESIZED_HEIGHT) {
     watch(
         () => props.id,
@@ -110,9 +115,14 @@ const displayHeight = computed(() =>
 /** 拉伸中的起點；`null` 表示沒有在拉 */
 let resize: { y: number; height: number; max: number } | null = null;
 
+/**
+ * 開始向下拉伸：記錄起點與可拉到的最大高度（面板頂端到視窗底部），並捕捉指標以便拖出把手外仍能追蹤。
+ *
+ * @param event 拉伸把手上的 pointerdown 事件；只接受主鍵
+ */
 function onResizeStart(event: PointerEvent): void {
     if (event.button !== 0 || !rootRef.value) return;
-    // 阻止後續相容的 mousedown，避免外層 useDragScroll 一起捲動與選取文字
+    /** 阻止後續相容的 mousedown，避免外層 useDragScroll 一起捲動與選取文字 */
     event.preventDefault();
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     const max = Math.min(
@@ -122,12 +132,18 @@ function onResizeStart(event: PointerEvent): void {
     resize = { y: event.clientY, height: displayHeight.value, max: Math.max(MIN_HEIGHT, max) };
 }
 
+/**
+ * 拉伸中：依指標位移更新高度，並限制在 `MIN_HEIGHT` 與起點時算出的最大高度之間。
+ *
+ * @param event 拉伸把手上的 pointermove 事件；未在拉伸時忽略
+ */
 function onResizeMove(event: PointerEvent): void {
     if (!resize) return;
     const next = resize.height + event.clientY - resize.y;
     height.value = Math.round(Math.min(resize.max, Math.max(MIN_HEIGHT, next)));
 }
 
+/** 結束拉伸（放開或指標被取消），清掉起點紀錄 */
 function onResizeEnd(): void {
     resize = null;
 }

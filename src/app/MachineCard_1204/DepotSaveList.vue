@@ -21,9 +21,10 @@ watch(
 function onClick(index: number): void {
     if (active.has(index)) active.delete(index);
     else active.add(index);
-    // TODO: 點擊物品後的功能待定
+    /** TODO: 點擊物品後的功能待定 */
 }
 
+/** 物品清單的捲動容器，交給 `useDragScroll` 支援拖曳捲動 */
 const listRef = ref<HTMLElement | null>(null);
 useDragScroll(listRef);
 </script>

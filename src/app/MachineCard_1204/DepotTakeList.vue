@@ -15,6 +15,7 @@ const emit = defineEmits<{
     (e: 'select', item: DepotTakeItem, index: number): void;
 }>();
 
+/** 搜尋列輸入的關鍵字，用來篩選物品名稱 */
 const keyword = ref('');
 
 /** 選取的置頂，其餘維持原順序，再依名稱篩選（不分大小寫）；保留原始索引 */
@@ -39,11 +40,18 @@ watch(
     { immediate: true },
 );
 
+/**
+ * 點擊某列：切換該列的菱形亮起狀態，並把點擊的物品往外通知。
+ *
+ * @param item 被點擊的物品
+ * @param index 該物品在 `items` 中的原始索引（不受置頂與搜尋影響）
+ */
 function onClick(item: DepotTakeItem, index: number): void {
     activeIndex.value = activeIndex.value === index ? null : index;
     emit('select', item, index);
 }
 
+/** 物品清單的捲動容器，交給 `useDragScroll` 支援拖曳捲動 */
 const listRef = ref<HTMLElement | null>(null);
 useDragScroll(listRef);
 </script>
