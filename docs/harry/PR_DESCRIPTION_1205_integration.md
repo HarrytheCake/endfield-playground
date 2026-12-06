@@ -69,8 +69,8 @@
 | 誰 | 檔案 | 改了什麼 |
 |----|------|----------|
 | dernoson | `layoutStore.ts` | 新增 L1 批次 action `transformDevices`／`removeDevices`（群組操作需要一次歷史；`editorStore` 簽名未動） |
-| shirone | `MachineCard_1204/Index.vue`、`types.ts`、`MachineCard/Button.vue` | `collapsed` prop、`expand` 事件、`Button` 的 `flipped` |
-| toby | `MainLayout.vue` | 工具列與右欄版面、總覽開關改 `CollapseTriangle` 並移到 workspace 層（放在右欄內時，展開狀態會被右欄左側 14px 攔截點擊） |
+| shirone | `MachineCard_1204/Index.vue`、`types.ts`、`MachineCard/Button.vue` | `collapsed` prop、`expand` 事件、`Button` 的 `flipped`；`maxHeight` prop（顯示高度與拉伸上限，由 `MainLayout` 依工具列給定） |
+| toby | `MainLayout.vue` | 工具列與右欄版面、總覽開關改 `CollapseTriangle` 並移到 workspace 層（放在右欄內時，展開狀態會被右欄左側 14px 攔截點擊）；物件資訊卡貼齊畫面左緣、高度停在工具列上方；`.area-workspace` 加 `overflow: clip`，修右欄展開時短暫出現橫向捲軸 |
 | MBD | `GridCanvas.vue`、`DeviceShape.vue` | `deviceDragPreview` 改陣列；新增 `selectedDeviceIds`／`selectionBox`；`DeviceShape` 頭像讀機器圖 |
 | goodmorning | 圖示腳本、`src/assets/machines/`、`DeviceShape.vue`、`DeviceShape.stories.ts` | 8 張物流元件圖（G1 範圍）；`DeviceShape` 的 `rotation` 由角度改為 0–3 步數，stories 一併改 |
 

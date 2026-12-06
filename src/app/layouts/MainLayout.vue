@@ -294,13 +294,18 @@ const statsPanelProps = computed<StatsPanelProps>(() => {
     z-index: 25;
 }
 
-/* 工具列以本區為定位基準，才能同時橫跨畫布與右欄。 */
+/*
+ * 工具列以本區為定位基準，才能同時橫跨畫布與右欄。
+ * overflow: clip：右欄展開動畫開頭寬度接近 0，畫布卻已向右延伸 22px（見下方 .area-canvas），
+ * 不裁掉會讓整頁短暫出現橫向捲軸、工具列被往上推。用 clip 而非 hidden，本區不會變成可捲動容器。
+ */
 .area-workspace {
     position: relative;
     display: flex;
     flex: 1;
     min-height: 0;
     min-width: 0;
+    overflow: clip;
     container-type: inline-size;
 }
 
