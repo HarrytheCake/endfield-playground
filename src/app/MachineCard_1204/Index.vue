@@ -116,7 +116,7 @@ const displayHeight = computed(() =>
 let resize: { y: number; height: number; max: number } | null = null;
 
 /**
- * 開始向下拉伸：記錄起點與可拉到的最大高度（面板頂端到視窗底部），並捕捉指標以便拖出把手外仍能追蹤。
+ * 開始向下拉伸：記錄起點與可拉到的最大高度（面板頂端到視窗底部，且不超過上層給的 `maxHeight`），並捕捉指標以便拖出把手外仍能追蹤。
  *
  * @param event 拉伸把手上的 pointerdown 事件；只接受主鍵
  */
