@@ -185,6 +185,11 @@ export interface FlowNode {
     outputRates: Map<string, number>;
     /** 計算後各輸入品項的實際需求速率（個/min） */
     inputRates: Map<string, number>;
+    /**
+     * 這次 `propagateFlows` 是否依實際輸入匹配到配方。
+     * 放置時的 `recipeIndex` 不算。源、存貨口與沒匹配到的設備為 false。
+     */
+    recipeMatched?: boolean;
 }
 
 /** FlowEngine 有向圖 */
@@ -291,4 +296,10 @@ export interface FlowEngineResult {
     totalPowerDemand: number;
     /** 全部已擺放設備的額定產電加總（kW），排除 power=-1；缺資料為 0 */
     totalPowerSupply: number;
+    /**
+     * 這次運算匹配到的配方顯示名。
+     * key 是設備 uid；值是第一個產出的 `itemId` 加上 `(秒數s)`。
+     * 源、存貨口與沒匹配到的設備不在表裡。
+     */
+    deviceRecipeLabels: Map<string, string>;
 }

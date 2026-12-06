@@ -64,6 +64,9 @@ export const useFlowStore = defineStore('flow', () => {
     /** 所有參與計算品項的 produced / consumed / net / efficiency */
     const itemSummary = ref<ItemSummary[]>([]);
 
+    /** 這次運算匹配到的配方顯示名。key 是設備 uid。沒跑過計算時為空。 */
+    const deviceRecipeLabels = ref(new Map<string, string>());
+
     // ── 物品輸入口交付量 ──────────────────────────────────────────────────────
     /** itemId → 流入物品輸入口（sink）的速率（個/min），代表產線實際交付量 */
     const sinkDeliveries = ref(new Map<string, number>());
@@ -223,6 +226,7 @@ export const useFlowStore = defineStore('flow', () => {
         edgeFlows.value = new Map();
         nodeEfficiencies.value = new Map();
         itemSummary.value = [];
+        deviceRecipeLabels.value = new Map();
         sinkDeliveries.value = new Map();
         congestedEdges.value = new Set();
         invalidChainUids.value = new Set();
@@ -271,6 +275,7 @@ export const useFlowStore = defineStore('flow', () => {
         edgeFlows.value = payload.edgeFlows;
         nodeEfficiencies.value = payload.nodeEfficiencies;
         itemSummary.value = payload.itemSummary;
+        deviceRecipeLabels.value = payload.deviceRecipeLabels;
         sinkDeliveries.value = payload.sinkDeliveries;
         congestedEdges.value = payload.congestedEdges;
         invalidChainUids.value = payload.invalidChainUids;
@@ -295,6 +300,8 @@ export const useFlowStore = defineStore('flow', () => {
         nodeEfficiencies,
         /** 所有參與計算品項的 produced / consumed / net / efficiency */
         itemSummary,
+        /** 這次運算匹配到的配方顯示名。key 是設備 uid */
+        deviceRecipeLabels,
         /** itemId → 流入物品輸入口（sink）的速率（個/min），代表產線實際交付量 */
         sinkDeliveries,
         /** 堵塞的 connectionUid 集合（isCongested = true 的邊） */

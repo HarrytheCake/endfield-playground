@@ -728,6 +728,7 @@ export function buildGraph(
             outputRates,
             inputRates,
             primaryOutput,
+            recipeMatched: false,
         };
 
         graph.nodes.set(node.id, flowNode);
@@ -979,6 +980,7 @@ export function propagateFlows(sortedNodes: string[], graph: FlowGraph): Map<str
 
             let recipe: RecipeDef | undefined;
             if (machineHasRecipes(node.machineType, node.machineMode)) {
+                node.recipeMatched = false;
                 const matched = matchRecipeByInputs(
                     node.machineType,
                     incomingPositive,
@@ -992,6 +994,7 @@ export function propagateFlows(sortedNodes: string[], graph: FlowGraph): Map<str
                     node.outputRates = new Map();
                     continue;
                 }
+                node.recipeMatched = true;
                 node.recipeIndex = matched.index;
                 recipe = matched.recipe;
             } else {
@@ -1255,7 +1258,9 @@ export function detectCongestion(graph: FlowGraph, edgeFlows: Map<string, EdgeFl
 
 /**
  * D8 — 統計所有合法節點的品項生產 / 消耗 / 淨產量 / 效率。  \
- * 略過 `isValid = false` 的節點；多台生產同品項的設備效率取最小值。
+ * 略過 `isValid = false` 的節點；多台生產同品項的設備效率取最小值。  \
+ * 源的產出記入 `produced` 時為無限，鏈上 `outputRates` 仍是有限速率。  \
+ * 存貨口的投入不計入 `consumed`。
  *
  * @param graph 已跑完 propagateFlows / detectCongestion 的 FlowGraph
  * @returns 各品項統計陣列；依 net 由大到小排序
@@ -1274,13 +1279,19 @@ export function calcItemSummary(graph: FlowGraph): ItemSummary[] {
         if (!node.isValid) continue;
         for (const [itemId, rate] of node.outputRates) {
             if (rate <= 0) continue;
-            produced.set(itemId, (produced.get(itemId) ?? 0) + rate);
+            if (node.isSource) {
+                produced.set(itemId, Number.POSITIVE_INFINITY);
+            } else {
+                produced.set(itemId, (produced.get(itemId) ?? 0) + rate);
+            }
             if (!efficiencyByItem.has(itemId)) efficiencyByItem.set(itemId, []);
             efficiencyByItem.get(itemId)!.push(node.efficiency);
         }
-        for (const [itemId, rate] of node.inputRates) {
-            if (rate <= 0) continue;
-            consumed.set(itemId, (consumed.get(itemId) ?? 0) + rate);
+        if (!node.isSink) {
+            for (const [itemId, rate] of node.inputRates) {
+                if (rate <= 0) continue;
+                consumed.set(itemId, (consumed.get(itemId) ?? 0) + rate);
+            }
         }
     }
 
@@ -1301,8 +1312,34 @@ export function calcItemSummary(graph: FlowGraph): ItemSummary[] {
         });
     }
 
-    summary.sort((a, b) => b.net - a.net);
+    summary.sort((a, b) => {
+        const an = Number.isFinite(a.net) ? a.net : Number.POSITIVE_INFINITY;
+        const bn = Number.isFinite(b.net) ? b.net : Number.POSITIVE_INFINITY;
+        if (an === bn) return 0;
+        return bn - an;
+    });
     return summary;
+}
+
+/**
+ * 收集這次運算匹配到的配方顯示名。
+ *
+ * 只收 `recipeMatched` 的加工機。源、存貨口與沒匹配到的設備不放入。
+ * 字串用配方第一個產出的品項名與秒數。
+ *
+ * @param graph 已跑完 propagateFlows 的 FlowGraph
+ * @returns deviceUid → `產出名(秒數s)`
+ */
+export function collectDeviceRecipeLabels(graph: FlowGraph): Map<string, string> {
+    const labels = new Map<string, string>();
+    for (const [uid, node] of graph.nodes) {
+        if (!node.isValid || node.isSource || node.isSink || !node.recipeMatched) continue;
+        const recipe = getRecipeForNode(node.machineType, node.recipeIndex, node.machineMode);
+        const itemId = recipe?.outputs[0]?.itemId;
+        if (!recipe || !itemId) continue;
+        labels.set(uid, `${itemId}(${recipe.timeSeconds}s)`);
+    }
+    return labels;
 }
 
 // ─── D9：runFlowEngine 主入口 ─────────────────────────────────────────────────
@@ -1340,6 +1377,7 @@ export async function runFlowEngine(topology?: TopologyResult): Promise<void> {
         const edgeFlowsMap = propagateFlows(sortedNodes, graph);
         detectCongestion(graph, edgeFlowsMap);
         const itemSummaryList = calcItemSummary(graph);
+        const deviceRecipeLabels = collectDeviceRecipeLabels(graph);
 
         // 計算物品輸入口（sink）實際接收量，供「總產出」面板使用
         const sinkDeliveriesMap = new Map<string, number>();
@@ -1382,6 +1420,7 @@ export async function runFlowEngine(topology?: TopologyResult): Promise<void> {
             invalidChainUids: graph.invalidSubgraphUids,
             totalPowerDemand,
             totalPowerSupply,
+            deviceRecipeLabels,
         };
         flowStore.applyResult(result);
     } catch (err) {
