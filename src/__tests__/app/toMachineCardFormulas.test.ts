@@ -39,11 +39,13 @@ describe('toMachineCardFormulas', () => {
         expect(fiber?.image).toBeTruthy();
     });
 
-    it('瓶裝素材只顯示瓶子本身的名稱', () => {
-        const formulas = toMachineCardFormulas(machineOf('filling_machine'), undefined);
-        const names = formulas.flatMap((f) => [...f.input, ...f.output].map((i) => i.name));
-        expect(names).toContain('藍鐵瓶');
-        expect(names.some((name) => name?.includes('-'))).toBe(false);
+    it('瓶裝素材名稱保留完整 id，圖示仍以瓶名查到', () => {
+        /** 瓶裝液體配方在灌裝機的氣液型態 */
+        const formulas = toMachineCardFormulas(machineOf('filling_machine'), 'gas_liquid_mode');
+        const items = formulas.flatMap((f) => [...f.input, ...f.output]);
+        const bottled = items.filter((item) => item.name?.startsWith('藍鐵瓶-'));
+        expect(bottled.length).toBeGreaterThan(0);
+        expect(bottled.every((item) => typeof item.image === 'string')).toBe(true);
     });
 
     it('沒有配方的物流元件回傳空陣列', () => {
