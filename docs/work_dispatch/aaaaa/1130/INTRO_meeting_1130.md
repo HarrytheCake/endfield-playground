@@ -7,6 +7,7 @@
 | 工單 | [W1130-A0](./W1130-A0_item_summary_and_recipe.md) |
 | 驗收 | [WEEK_20261130 §0.2](../../WEEK_20261130.md) 的 **V1**；[E1](../../../aaaaa/dev/dev_v24/E1_acceptance_and_handoff.md) |
 | 分支 | `dev/aaaaa1130-v24`（2026-12-06 從 master `497f95d` 開出） |
+| PR | [#105](https://github.com/dernoson/endfield-playground/pull/105) |
 | 撰寫 | 2026-12-06 |
 
 ---

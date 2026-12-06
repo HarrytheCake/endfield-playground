@@ -23,7 +23,7 @@
 | 6 | 範圍 | 無 `.vue` | **通過**。diff 沒有 `.vue` |
 | 7 | 卡片 | 本版不改。toby 在欄位合入前顯示「—」 | 不在本項 |
 
-**V1 判定：** 程式與測試通過。12/27 的現場勾選不在本項。不發解鎖句。PR 隨分支 `dev/aaaaa1130-v24`。會上照 [周會報告](../../../work_dispatch/aaaaa/1130/INTRO_meeting_1130.md)。
+**V1 判定：** 程式與測試通過。12/27 的現場勾選不在本項。不發解鎖句。PR [#105](https://github.com/dernoson/endfield-playground/pull/105)。會上照 [周會報告](../../../work_dispatch/aaaaa/1130/INTRO_meeting_1130.md)。
 
 ---
 
