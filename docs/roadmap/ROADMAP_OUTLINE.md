@@ -219,7 +219,7 @@ R-E 跨月支撐（貫穿；含人力／門檻縮小裁示）
 
 **門檻句：** 一條「源 → 加工 → 匯出點」連起來後，右側看到產耗（含中間物）；重疊與缺 IO／配方不符在右側有字。對應主編步驟 7 ＋ 8 ＋ 9。**2026-11-08：** 步驟 10 的 JSON 存讀**移出 POC**，改為加分。**2026-11-22：** 旋轉與刪除的底層納入 POC。**2026-12-01：** 現場驗收延到 12/27；旋轉繪製、刪除、縮放、管線樣式改派畫面。
 
-- [~] **R-D1** 右側產耗表接 flowStore：空狀態／樣式已有。**[#84](https://github.com/dernoson/endfield-playground/pull/84) 已合（11-28）**（產耗＋電力＋調度券＋警示）。**2026-12-01：** 源的生產仍是有限速率、存貨口投入仍算消耗，語意見 [W1130-A0](../work_dispatch/aaaaa/1130/W1130-A0_item_summary_and_recipe.md)。DoD 的空狀態文案尚未逐條對齊，故仍 `[~]`
+- [~] **R-D1** 右側產耗表接 flowStore：空狀態／樣式已有。**[#84](https://github.com/dernoson/endfield-playground/pull/84) 已合（11-28）**（產耗＋電力＋調度券＋警示）。**2026-12-06：** 源生產為無限、存貨口不算消耗，已在 `dev/aaaaa1130-v24` 實作。未合入前 master 仍是舊數字。DoD 的空狀態文案尚未逐條對齊，故仍 `[~]`
   - 細項：[detail/D1_stats_item_summary.md](./detail/D1_stats_item_summary.md)
 - [~] **R-D2** E001 重疊警訊上右側：detector 與 `/dev/validation-test` 已有。警示 tips／設備變紅已隨 **#84** 進 master。現場勾選未回寫
   - 細項：[detail/D2_e001_overlap_alert.md](./detail/D2_e001_overlap_alert.md)

@@ -3,7 +3,7 @@
 | meta | value |
 |------|-------|
 | version | **v3.27（2026-12-01；W1130 發出，驗收標竿延到 12/27）** |
-| 本週區間 | **2026-11-30 → 2026-12-06**（[WEEK_20261130](./WEEK_20261130.md) **v1.0**） |
+| 本週區間 | **2026-11-30 → 2026-12-06**（[WEEK_20261130](./WEEK_20261130.md) **v1.1**） |
 | 上週區間 | 2026-11-23 → 2026-11-29（[WEEK_20261123](./WEEK_20261123.md) **v1.1**；已結算） |
 | 上游 | [ROADMAP_OUTLINE](../roadmap/ROADMAP_OUTLINE.md) **v1.31** |
 
@@ -22,7 +22,7 @@
 
 | code | 工單 | 一句話 |
 |------|------|--------|
-| [aaaaa](./aaaaa/1130/) | [A0](./aaaaa/1130/W1130-A0_item_summary_and_recipe.md) | 源生產為無限；存貨口不算消耗；送出目前配方名稱 |
+| [aaaaa](./aaaaa/1130/) | [A0](./aaaaa/1130/W1130-A0_item_summary_and_recipe.md) | 源生產為無限；存貨口不算消耗；送出目前配方名稱。會上見 [周會報告](./aaaaa/1130/INTRO_meeting_1130.md) |
 | [toby](./toby/1130/) | [T1](./toby/1130/W1130-T1_stats_alerts_and_recipe.md) | 註冊 W001、傳配方名稱、總覽外框對齊頂欄 |
 | [harry](./harry/1130/) | [H1](./harry/1130/W1130-H1_canvas_zoom_delete_pipeline.md) | 滾輪、刪設備、管線改掛 PipelineShape、拿取後解除 |
 | [paper](./paper/1130/) | [P1](./paper/1130/W1130-P1_object_panel_style.md) | 一般物件資訊與取貨口兩張稿 |
@@ -60,5 +60,5 @@
 
 | 檔 | 狀態 |
 |----|------|
-| WEEK_20261130 | **v1.0** |
+| WEEK_20261130 | **v1.1** |
 | ROADMAP_OUTLINE | **v1.31** |

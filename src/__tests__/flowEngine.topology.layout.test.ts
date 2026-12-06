@@ -3,7 +3,7 @@
  *
  * #73 驗收釘死產線：
  *   material_source（源礦 30/min）→ crusher → item_sink
- * 產耗各 30/min。
+ * 鏈上速率各 30/min。產耗表：源礦生產為無限，源石粉末消耗為 0。
  *
  * 接法與 V16-D1 一致：經 toTopology；不雙寫 editorStore。
  */
@@ -16,6 +16,7 @@ import {
     topologicalSort,
     propagateFlows,
     calcItemSummary,
+    collectDeviceRecipeLabels,
 } from '@/composables/useFlowEngine';
 import { toTopology } from '@/utils/layout/toTopology';
 
@@ -29,7 +30,8 @@ function runOnTopology(
     const sorted = topologicalSort(graph);
     const edgeFlows = propagateFlows(sorted, graph);
     const itemSummary = calcItemSummary(graph);
-    return { graph, edgeFlows, itemSummary };
+    const deviceRecipeLabels = collectDeviceRecipeLabels(graph);
+    return { graph, edgeFlows, itemSummary, deviceRecipeLabels };
 }
 
 function beltPipeline(id: string, fromX: number, toX: number, y = 1): Pipeline {
@@ -101,7 +103,7 @@ describe('V17-F1：toTopology → 引擎（英文 id 產線）', () => {
         expect(nodes[0]?.data?.sourceRatePerMin).toBe(30);
         expect(edges).toHaveLength(2);
 
-        const { graph, edgeFlows, itemSummary } = runOnTopology(nodes, edges);
+        const { graph, edgeFlows, itemSummary, deviceRecipeLabels } = runOnTopology(nodes, edges);
 
         // 源／sink／合法鏈
         expect(graph.nodes.get('src')!.isSource).toBe(true);
@@ -125,13 +127,17 @@ describe('V17-F1：toTopology → 引擎（英文 id 產線）', () => {
             rate: 30,
         });
 
-        // 品項統計：源礦淨產≈0（源出＝粉碎入）；源石粉末淨產≈0（粉碎出＝sink 入）
+        // 產耗表：源生產為無限；粉碎機仍消耗源礦；存貨口收到的粉末不算消耗
         const ore = itemSummary.find((s) => s.itemId === '源礦');
         const powder = itemSummary.find((s) => s.itemId === '源石粉末');
-        expect(ore?.produced).toBeCloseTo(30, 5);
+        expect(ore?.produced).toBe(Number.POSITIVE_INFINITY);
         expect(ore?.consumed).toBeCloseTo(30, 5);
         expect(powder?.produced).toBeCloseTo(30, 5);
-        expect(powder?.consumed).toBeCloseTo(30, 5);
+        expect(powder?.consumed).toBe(0);
+
+        expect(deviceRecipeLabels.get('crusher')).toBe('源石粉末(2s)');
+        expect(deviceRecipeLabels.has('src')).toBe(false);
+        expect(deviceRecipeLabels.has('sink')).toBe(false);
     });
 
     it('缺 primaryOutput 的源：不產數字（與現行引擎一致）', () => {
@@ -176,11 +182,13 @@ describe('V17-F1：toTopology → 引擎（英文 id 產線）', () => {
         ];
 
         const { nodes, edges } = toTopology(devices, pipelines, connections);
-        const { graph, edgeFlows } = runOnTopology(nodes, edges);
+        const { graph, edgeFlows, deviceRecipeLabels } = runOnTopology(nodes, edges);
 
         expect(graph.nodes.get('src')!.isSource).toBe(true);
         expect(graph.nodes.get('src')!.outputRates.size).toBe(0);
         expect(graph.nodes.get('crusher')!.outputRates.size).toBe(0);
+        expect(deviceRecipeLabels.has('crusher')).toBe(false);
+        expect(deviceRecipeLabels.has('src')).toBe(false);
         expect(edgeFlows.get('p1')).toBeUndefined();
         expect(edgeFlows.get('p2')).toBeUndefined();
     });

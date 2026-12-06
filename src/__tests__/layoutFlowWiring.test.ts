@@ -361,12 +361,17 @@ describe('正式 layout 產耗接線', () => {
         expect(flow.edgeFlows.size).toBe(2);
         expect(flow.itemSummary).toEqual(
             expect.arrayContaining([
-                expect.objectContaining({ itemId: '源礦', produced: 30, consumed: 30, net: 0 }),
+                expect.objectContaining({
+                    itemId: '源礦',
+                    produced: Number.POSITIVE_INFINITY,
+                    consumed: 30,
+                    net: Number.POSITIVE_INFINITY,
+                }),
                 expect.objectContaining({
                     itemId: '源石粉末',
                     produced: 30,
-                    consumed: 30,
-                    net: 0,
+                    consumed: 0,
+                    net: 30,
                 }),
             ]),
         );

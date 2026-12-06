@@ -7,6 +7,7 @@
 | 時數 | **≤2h** |
 | 擋門檻 | 擋本週 V1。不改寫 11/29 已進 master 的程式條件 |
 | 上游 | [WEEK_20261130](../../WEEK_20261130.md) |
+| 周會 | [INTRO_meeting_1130](./INTRO_meeting_1130.md)（改了哪些檔、會上怎麼對 V1） |
 | 畫面｜交哪個檔｜不要碰｜卡住找誰 | 無新畫面｜`src/composables/useFlowEngine.ts` 的 `calcItemSummary` 與 `runFlowEngine` 組結果處；`src/types/flow.ts` 的 `FlowEngineResult`；`src/store/flowStore.ts` 的 `applyResult`；`src/__tests__/flowEngine.test.ts`（或同層新測試）｜`MainLayout.vue`、`StatsPanel`、`MachineCard`、`GridCanvas`｜toby（卡片怎麼顯示名稱）、dernoson（合入） |
 
 ---
@@ -43,8 +44,8 @@
 
 ## 3. DoD
 
-- [ ] 測試涵蓋「源生產為無限、存貨口收到的物品消耗為 0」
-- [ ] `flowStore` 讀得到 `deviceRecipeLabels`
-- [ ] diff 沒有 `.vue`
+- [x] 測試涵蓋「源生產為無限、存貨口收到的物品消耗為 0」
+- [x] `flowStore` 讀得到 `deviceRecipeLabels`
+- [x] diff 沒有 `.vue`
 
 未交：右側數字維持現況。不換人。
