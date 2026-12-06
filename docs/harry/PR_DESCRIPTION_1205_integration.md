@@ -18,7 +18,7 @@
 | 分支 | 作者 | 內容 |
 |------|------|------|
 | `dev/shirone1115`（#101） | shirone | `MachineCard_1204`（一般／取貨口／存貨口卡片）、`MachineCard` 拉伸與配方列調整 |
-| `dev/GoodMorning`（未開 PR） | goodmorning | `DeviceShape` 旋轉（角度制）與 stories |
+| `dev/GoodMorning`（未開 PR） | goodmorning | `DeviceShape` 旋轉與 stories（原為角度制，本 PR 已改為步數，見「風險」第 1 點） |
 
 原本帶入的 `dev/toby` 已以 #104 合入 master（同一個 commit `c22752c`），不再列入。#101 依 review 修改後，本分支會再 merge 一次同步；若想先合 #101，本 PR 可在其後 rebase。
 
@@ -29,7 +29,7 @@
 - **管線樣式：** 正式管線改掛 `PipelineShape`；端點接埠時依埠朝向畫彎道（`getPipelineTiles` 新增 `ends` 參數）
 - **拿取：** 武裝中顯示佔格預覽，不能放時標紅；放下一台後自動解除（依 11/29 會議）
 - **缺電：** 全場總供電小於總耗電時，`power > 0` 的設備顯示電池圖示
-- **旋轉：** `GridCanvas` 傳原始寬高＋`rotation`，拖曳與警示遮罩用旋轉後佔格。單位見「風險」第 1 點
+- **旋轉：** `GridCanvas` 傳原始寬高＋`rotation`，拖曳與警示遮罩用旋轉後佔格。`rotation` 一律為 0–3 步數，見「風險」第 1 點
 
 ### 對齊設計稿（工單外）
 
@@ -72,11 +72,11 @@
 | shirone | `MachineCard_1204/Index.vue`、`types.ts`、`MachineCard/Button.vue` | `collapsed` prop、`expand` 事件、`Button` 的 `flipped` |
 | toby | `MainLayout.vue` | 工具列與右欄版面、總覽開關改 `CollapseTriangle` 並移到 workspace 層（放在右欄內時，展開狀態會被右欄左側 14px 攔截點擊） |
 | MBD | `GridCanvas.vue`、`DeviceShape.vue` | `deviceDragPreview` 改陣列；新增 `selectedDeviceIds`／`selectionBox`；`DeviceShape` 頭像讀機器圖 |
-| goodmorning | 圖示腳本、`src/assets/machines/` | 8 張物流元件圖（G1 範圍） |
+| goodmorning | 圖示腳本、`src/assets/machines/`、`DeviceShape.vue`、`DeviceShape.stories.ts` | 8 張物流元件圖（G1 範圍）；`DeviceShape` 的 `rotation` 由角度改為 0–3 步數，stories 一併改 |
 
 ## 風險
 
-1. **`rotation` 單位與週總表契約不同：** 週總表定 `rotation` 為 `0|1|2|3`（步數）、寬高傳原始格數。本 PR 帶入的 goodmorning 版 `DeviceShape` 收**角度**（0/90/180/270），所以 `GridCanvas` 傳 `步數 × 90`。MBD 的 `dev/MBD`（未開 PR）照契約收步數、元件內再 ×90。兩版擇一後，`GridCanvas.vue` 的 `rotationDegrees` 要跟著改，否則會轉錯。請 dernoson 決定用哪版
+1. **`rotation` 改為步數制：** 週總表契約定 `rotation` 為 `0|1|2|3`（步數）、寬高傳原始格數。帶入的 goodmorning 版 `DeviceShape` 原本收角度（0/90/180/270），本 PR 已改成收 `Rotation`（0–3，與 `PlacedDevice.rotation` 同型別），`GridCanvas` 直接傳 `device.rotation`、不再 ×90；stories 一併改用步數。外形與埠位算法未變，Edge 實測 6×4 灌裝機四個方向寬高對調正確。與 MBD 的 `dev/MBD`（同為步數制、未開 PR）方向一致；goodmorning 之後若再改 `DeviceShape` 請沿用步數
 2. **帶入他人未合入分支：** 合入本 PR 等於一起合入 `dev/shirone1115`（`85db0e3`，#101 尚有 review 待修）、`dev/GoodMorning`（`abf80f7`）當下的內容
 3. **`SourceOutputPanel` 已不在正式頁：** 檔案保留未刪，由取貨口卡片取代
 4. **頂欄移除工具鈕：** 選取／平移／管線改用空白鍵、中鍵、P 鍵；沒有按鈕入口
