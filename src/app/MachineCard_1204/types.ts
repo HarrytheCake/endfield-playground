@@ -56,6 +56,11 @@ export interface MachineCardBaseProps {
     iconUrl?: string;
     /** 卡片是否已被收合：右緣三角形翻成向右，點擊改為觸發 `expand`；位移動畫由上層負責 */
     collapsed?: boolean;
+    /**
+     * 卡片可用的最大高度（px），由上層依版面給定（例如扣掉下方工具列）；未提供時只受視窗底部限制。
+     * 顯示高度與拉伸上限都取此值，但不低於最小高度，再不夠時由上層捲動。
+     */
+    maxHeight?: number;
 }
 
 /**

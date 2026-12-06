@@ -97,6 +97,16 @@ if (!PERSIST_RESIZED_HEIGHT) {
         },
     );
 }
+/**
+ * 實際顯示的高度：拉伸高度受上層給的 `maxHeight` 限制（不低於 `MIN_HEIGHT`）。
+ * 只裁顯示、不改寫 `height`，空間變大時（如工具列收合）回到使用者拉伸的高度。
+ */
+const displayHeight = computed(() =>
+    props.maxHeight === undefined
+        ? height.value
+        : Math.min(height.value, Math.max(MIN_HEIGHT, Math.floor(props.maxHeight))),
+);
+
 /** 拉伸中的起點；`null` 表示沒有在拉 */
 let resize: { y: number; height: number; max: number } | null = null;
 
@@ -105,8 +115,11 @@ function onResizeStart(event: PointerEvent): void {
     // 阻止後續相容的 mousedown，避免外層 useDragScroll 一起捲動與選取文字
     event.preventDefault();
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    const max = window.innerHeight - rootRef.value.getBoundingClientRect().top;
-    resize = { y: event.clientY, height: height.value, max: Math.max(MIN_HEIGHT, max) };
+    const max = Math.min(
+        window.innerHeight - rootRef.value.getBoundingClientRect().top,
+        props.maxHeight ?? Infinity,
+    );
+    resize = { y: event.clientY, height: displayHeight.value, max: Math.max(MIN_HEIGHT, max) };
 }
 
 function onResizeMove(event: PointerEvent): void {
@@ -121,7 +134,7 @@ function onResizeEnd(): void {
 </script>
 
 <template>
-    <div ref="rootRef" class="machine-card" :style="{ height: `${height}px` }">
+    <div ref="rootRef" class="machine-card" :style="{ height: `${displayHeight}px` }">
         <div class="title">已選取：{{ name }}</div>
 
         <img class="machine-image" :src="iconUrl || missingImage" :alt="name" draggable="false" />
