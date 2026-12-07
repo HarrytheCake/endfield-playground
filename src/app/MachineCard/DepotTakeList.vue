@@ -1,20 +1,21 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { useDragScroll } from '@/composables/useDragScroll';
 import missingImage from '@/assets/items/missing.webp';
 import type { DepotTakeItem } from './types';
 
 /** 倉庫取貨口下半部：搜尋列與可選取的物品清單 */
 const props = defineProps<{
-    /** 所有可取出的物品；`selected` 為 true 的那筆置頂 */
+    /** 所有可取出的物品；`selected` 為 true 的那筆置頂且菱形亮起，選取狀態只認這個欄位 */
     items: DepotTakeItem[];
 }>();
 
 const emit = defineEmits<{
-    /** 點擊某列時觸發，回傳物品與其於 `items` 中的原始索引 */
+    /** 點擊某列時觸發，回傳物品與其於 `items` 中的原始索引；元件不自行改選取，由上層更新 `items` */
     (e: 'select', item: DepotTakeItem, index: number): void;
 }>();
 
+/** 搜尋列輸入的關鍵字，用來篩選物品名稱 */
 const keyword = ref('');
 
 /** 選取的置頂，其餘維持原順序，再依名稱篩選（不分大小寫）；保留原始索引 */
@@ -29,21 +30,7 @@ const visibleItems = computed(() => {
     ];
 });
 
-/** 菱形亮起的那一列（原始索引）；點擊只切換樣式，資料的 `selected` 變動時跟著同步 */
-const activeIndex = ref<number | null>(null);
-watch(
-    () => props.items.findIndex((item) => item.selected),
-    (index) => {
-        activeIndex.value = index === -1 ? null : index;
-    },
-    { immediate: true },
-);
-
-function onClick(item: DepotTakeItem, index: number): void {
-    activeIndex.value = activeIndex.value === index ? null : index;
-    emit('select', item, index);
-}
-
+/** 物品清單的捲動容器，交給 `useDragScroll` 支援拖曳捲動 */
 const listRef = ref<HTMLElement | null>(null);
 useDragScroll(listRef);
 </script>
@@ -78,8 +65,8 @@ useDragScroll(listRef);
                 v-for="{ item, index } in visibleItems"
                 :key="index"
                 class="item-row"
-                :class="{ active: activeIndex === index }"
-                @click="onClick(item, index)"
+                :class="{ active: item.selected }"
+                @click="emit('select', item, index)"
             >
                 <img
                     class="item-image"

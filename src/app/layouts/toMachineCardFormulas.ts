@@ -4,32 +4,34 @@
  * 純函式，不讀 store；MainLayout 選中設備後呼叫。
  */
 
-import type { Formula, FormulaItem } from '@/app/MachineCard_1204/types';
+import type { Formula, FormulaItem } from '@/app/MachineCard/types';
 import { getRecipesForMachine } from '@/data/products';
 import { getMachineMode, type Machine } from '@/types/machine';
 import { getItemIconUrl } from './itemIcons';
 
 /**
- * 物品在卡片上顯示的名稱：瓶裝素材（`藍鐵瓶-清水`）只顯示瓶子本身（`藍鐵瓶`），暫不標內容物。
+ * 查圖用的物品名稱：瓶裝素材（`藍鐵瓶-清水`）換成瓶子本身（`藍鐵瓶`），因為圖示對照表 `icon-map.json` 只收瓶名。
+ * 只用於查圖，卡片顯示的名稱仍是完整物品 id；依賴「`-` 前為瓶名」的 id 格式。
+ *
+ * 意外修復, shirone, UTC+8, 2026/12/06, 23:00
  *
  * @param itemId 物品 id
- * @returns 顯示名稱；非瓶裝素材原樣回傳
+ * @returns 查圖用名稱；不含 `-` 的物品原樣回傳
  */
 export function toItemDisplayName(itemId: string): string {
     return itemId.split('-')[0];
 }
 
 /**
- * 配方物品轉成卡片物品：名稱經 `toItemDisplayName`，圖示依顯示名稱查詢。
+ * 配方物品轉成卡片物品：名稱保留完整物品 id；圖示以 `toItemDisplayName` 的瓶名查詢（對照表只收瓶名）。
  *
  * @param itemId 物品 id（繁中名稱）
  * @param amount 數量
  * @returns 卡片物品；查無圖示時不帶 `image`，交給 FormulaItem 的缺圖貼圖
  */
 function toFormulaItem(itemId: string, amount: number): FormulaItem {
-    const name = toItemDisplayName(itemId);
-    const image = getItemIconUrl(name);
-    return image ? { name, image, amount } : { name, amount };
+    const image = getItemIconUrl(toItemDisplayName(itemId));
+    return image ? { name: itemId, image, amount } : { name: itemId, amount };
 }
 
 /**
@@ -37,7 +39,6 @@ function toFormulaItem(itemId: string, amount: number): FormulaItem {
  *
  * 配方只篩型態、不篩環境：卡片是「這台機器能做什麼」的總覽，環境限制由引擎在計算時判斷。
  * 物品圖示來自 `itemIcons`；查無圖示的物品不帶 `image`。
- * 名稱經 `toItemDisplayName`，瓶裝素材只顯示瓶名。
  *
  * @param machine 機器定義
  * @param machineMode 設備型態；缺省依 `modes[0]` 解釋（與引擎一致）
