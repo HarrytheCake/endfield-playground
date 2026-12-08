@@ -8,8 +8,8 @@
 | 建議主責／備援 | **本週切片＝toby**（[W1123-T1](../../work_dispatch/toby/1123/W1123-T1_merge_pr84.md)）。整項備援 aaaaa |
 | 性質 | 接線 ＋ 畫面 |
 | 依賴 | [B2](./B2_placement_chain.md)、[C1](./C1_port_hit_and_draft.md)、[C5](./C5_source_primary_output.md) |
-| 狀態 | `[~]`；**[#84](https://github.com/dernoson/endfield-playground/pull/84) 已合（2026-11-28）**。空狀態文案尚未逐條對齊 §4.2。**2026-12-06：** 源生產為無限、存貨口不算消耗，已在 `dev/aaaaa1130-v24` 實作並有測試。未合入前 master 仍是舊數字。見 [周會報告](../../work_dispatch/aaaaa/1130/INTRO_meeting_1130.md) |
-| 最後更新 | **2026-12-06** |
+| 狀態 | `[~]`；**[#84](https://github.com/dernoson/endfield-playground/pull/84) 已合（2026-11-28）**。空狀態文案尚未逐條對齊 §4.2。**2026-12-08：** 源生產為無限、存貨口不算消耗、配方名稱，已隨 [#105](https://github.com/dernoson/endfield-playground/pull/105) 合入。卡片讀這欄隨 [#104](https://github.com/dernoson/endfield-playground/pull/104) |
+| 最後更新 | **2026-12-08** |
 
 ---
 
