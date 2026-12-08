@@ -1,6 +1,6 @@
 # Roadmap 大綱｜2026-08-23 → 2026-12-27
 
-**版本：** v1.31（2026-12-01；驗收標竿由 11/29 延到 12/27。W1130 已發）
+**版本：** v1.34（2026-12-08；harry 認領畫布進度）
 **建立日期：** 2026-08-22
 **規劃：** aaaaa
 **守門與合入：** dernoson（主編）
@@ -189,11 +189,11 @@ R-E 跨月支撐（貫穿；含人力／門檻縮小裁示）
   - 細項：[detail/B1_toolbar_real_machines.md](./detail/B1_toolbar_real_machines.md)
 - [x] **R-B2** 擺放鏈 L2 串接（**點擊落子切片**）：工具列意圖 → 點畫布 → `canPlaceDevice` → `addDevice`。已合 #54／#55。拖曳／綠紅框仍為加分、未做
   - 細項：[detail/B2_placement_chain.md](./detail/B2_placement_chain.md)
-- [~] **R-B3** 旋轉 90 度：**底層已完成並納入 POC**（`layoutStore.rotateDevice` 與測試）。**2026-12-01：** 畫布繪製改派 [W1130-M1](../work_dispatch/MBD/1130/W1130-M1_device_icon_and_rotation.md)／[H1](../work_dispatch/harry/1130/W1130-H1_canvas_zoom_delete_pipeline.md)。仍不派新的旋轉按鈕
+- [~] **R-B3** 旋轉 90 度：**底層已完成並納入 POC**（`layoutStore.rotateDevice` 與測試）。**2026-12-08：** `DeviceShape` 收 0–3 步，正式畫布會把 `device.rotation` 傳進去（[#102](https://github.com/dernoson/endfield-playground/pull/102)）。仍不派新的旋轉按鈕。拿取中按 R 的預覽不在 master
   - 細項：[detail/B3_rotation_90.md](./detail/B3_rotation_90.md)
-- [~] **R-B4** 選取與設備資訊面板：右側舊 Inspector 已從正式頁卸載（#63）。**W1011-H2：** 接 `MachineCard`。**W1123 結算：** 一般設備已掛上正式畫布（[#99](https://github.com/dernoson/endfield-playground/pull/99)，11-28）。左欄新稿與 `MachineCard` PR 未交
+- [~] **R-B4** 選取與設備資訊面板：右側舊 Inspector 已從正式頁卸載（#63）。**W1011-H2：** 接 `MachineCard`。**W1123 結算：** 一般設備已掛上正式畫布（[#99](https://github.com/dernoson/endfield-playground/pull/99)，11-28）。**2026-12-08：** 物件資訊卡已換成新版（[#101](https://github.com/dernoson/endfield-playground/pull/101)、[#106](https://github.com/dernoson/endfield-playground/pull/106)）。設計稿仍無連結。管線選取不在 master
   - 細項：[detail/B4_selection_inspector.md](./detail/B4_selection_inspector.md)
-- [~] **R-B5** 刪除單台：**底層已完成並納入 POC**（`layoutStore.removeDevice` 與測試）。**2026-12-01：** 正式畫布 Delete 改派 [W1130-H1](../work_dispatch/harry/1130/W1130-H1_canvas_zoom_delete_pipeline.md)。管線刪除等選取，排 12/13
+- [~] **R-B5** 刪除單台：**底層已完成並納入 POC**（`layoutStore.removeDevice` 與測試）。**2026-12-08：** 正式畫布可刪選中設備（[#103](https://github.com/dernoson/endfield-playground/pull/103)）。管線刪除仍要先有選取，選取不在 master
   - 細項：[detail/B5_delete_single_device.md](./detail/B5_delete_single_device.md)
 
 ---
@@ -206,7 +206,7 @@ R-E 跨月支撐（貫穿；含人力／門檻縮小裁示）
   - 細項：[detail/C1_port_hit_and_draft.md](./detail/C1_port_hit_and_draft.md)
 - [~] **R-C2** 連線契約與型別檢查：`canConnect` 純函式＋`addPipeline` 防線 **已合 #54**；L2 draft highlight 未做（隨 C1）
   - 細項：[detail/C2_add_connection_contract.md](./detail/C2_add_connection_contract.md)
-- [~] **R-C3** 管線折線：`buildPipelinePolyline` 幾何 **已合 #56**；**PipelineShape 已合 #68**。`connectionWaypoints` 與測試隨 **#78 合入**。**2026-12-01：** 正式 `GridCanvas` 仍畫 `<path>`，改掛 `PipelineShape` 見 [W1130-H1](../work_dispatch/harry/1130/W1130-H1_canvas_zoom_delete_pipeline.md)。DoD 的直角／垂直出發尚未逐條核對，故仍 `[~]`
+- [~] **R-C3** 管線折線：`buildPipelinePolyline` 幾何 **已合 #56**；**PipelineShape 已合 #68**。`connectionWaypoints` 與測試隨 **#78 合入**。**2026-12-08：** 正式 `GridCanvas` 已改掛 `PipelineShape`（[#103](https://github.com/dernoson/endfield-playground/pull/103)）。DoD 的直角／垂直出發尚未逐條核對，故仍 `[~]`
   - 細項：[detail/C3_pipeline_polyline_render.md](./detail/C3_pipeline_polyline_render.md)
 - [~] **R-C4** 拖移進歷史：拖曳 UI **#67 合入**（`moveDevice` 已推歷史）；正式頁尚無 Ctrl+Z 入口（排 11 月，B-3）
   - 細項：[detail/C4_move_into_history.md](./detail/C4_move_into_history.md)
@@ -219,11 +219,11 @@ R-E 跨月支撐（貫穿；含人力／門檻縮小裁示）
 
 **門檻句：** 一條「源 → 加工 → 匯出點」連起來後，右側看到產耗（含中間物）；重疊與缺 IO／配方不符在右側有字。對應主編步驟 7 ＋ 8 ＋ 9。**2026-11-08：** 步驟 10 的 JSON 存讀**移出 POC**，改為加分。**2026-11-22：** 旋轉與刪除的底層納入 POC。**2026-12-01：** 現場驗收延到 12/27；旋轉繪製、刪除、縮放、管線樣式改派畫面。
 
-- [~] **R-D1** 右側產耗表接 flowStore：空狀態／樣式已有。**[#84](https://github.com/dernoson/endfield-playground/pull/84) 已合（11-28）**（產耗＋電力＋調度券＋警示）。**2026-12-06：** 源生產為無限、存貨口不算消耗，已在 `dev/aaaaa1130-v24` 實作。未合入前 master 仍是舊數字。DoD 的空狀態文案尚未逐條對齊，故仍 `[~]`
+- [~] **R-D1** 右側產耗表接 flowStore：空狀態／樣式已有。**[#84](https://github.com/dernoson/endfield-playground/pull/84) 已合（11-28）**（產耗＋電力＋調度券＋警示）。**2026-12-08：** 源生產為無限、存貨口不算消耗、配方名稱進 `flowStore`，已隨 [#105](https://github.com/dernoson/endfield-playground/pull/105) 合入。卡片讀這欄隨 [#104](https://github.com/dernoson/endfield-playground/pull/104)。DoD 的空狀態文案尚未逐條對齊，故仍 `[~]`
   - 細項：[detail/D1_stats_item_summary.md](./detail/D1_stats_item_summary.md)
 - [~] **R-D2** E001 重疊警訊上右側：detector 與 `/dev/validation-test` 已有。警示 tips／設備變紅已隨 **#84** 進 master。現場勾選未回寫
   - 細項：[detail/D2_e001_overlap_alert.md](./detail/D2_e001_overlap_alert.md)
-- [~] **R-D3** 配方類警訊：W001／E004／**E005（#87）** 純函式已合。右側通道隨 #84。**11-29** 正式頁補註冊 E004（`a78bc6f`）。**W001 尚未在正式頁註冊**，見 [W1130-T1](../work_dispatch/toby/1130/W1130-T1_stats_alerts_and_recipe.md)
+- [~] **R-D3** 配方類警訊：W001／E004／**E005（#87）** 純函式已合。右側通道隨 #84。**11-29** 正式頁補註冊 E004（`a78bc6f`）。**2026-12-08：** 正式頁已註冊 W001（[#104](https://github.com/dernoson/endfield-playground/pull/104)）。無來料時仍會出現同一則，該調整未做
   - 細項：[detail/D3_recipe_alerts.md](./detail/D3_recipe_alerts.md)
 - [~] **R-D4** 最小藍圖 JSON 匯出／匯入：純函式＋測試已隨 **[#95](https://github.com/dernoson/endfield-playground/pull/95) 合入（11-29）**。**不擋 POC**。無頂欄
   - 細項：[detail/D4_blueprint_json_io.md](./detail/D4_blueprint_json_io.md)
@@ -273,8 +273,8 @@ R-E 跨月支撐（貫穿；含人力／門檻縮小裁示）
 | 11/22 | D1／D2 切片 | W1109 結算：#84 可合未合；shapes L3 已合未接畫布；左欄無連結。見 [WEEK_20261109](../work_dispatch/WEEK_20261109.md) |
 | 11/23 | D1、D2、D5、畫布外形 | **M4 週開工**：[WEEK_20261123](../work_dispatch/WEEK_20261123.md)。合 #84；harry 接 shapes；paper↔shirone；更新 D5 |
 | 11/29 | **D1＋D2＋D5（原門檻）** | **結算（12/01）：** #84、#98、#99 已合，#95 純函式已合（不擋）。V1／V2／V6／V8 過；V7 文件過、勾選欄空。V3／V4 未過；V5 未過。現場 8 步未回寫，不標全過。同日會議對出數字、警示與畫布缺口，標竿改 12/27 |
-| 12/06 | 會議缺口第一刀 | [WEEK_20261130](../work_dispatch/WEEK_20261130.md)。產耗語意、W001、畫布縮放／刪除／管線樣式、物件資訊、設備圖 |
-| 12/13 | 停點與管線選取 | 本週寫明的管線選取與刪除；12/06 停點同一人續 |
+| 12/06 | 會議缺口第一刀 | **結算（12/08）：** #105 產耗語意、#104 W001 與配方名稱、#103 縮放／刪設備／`PipelineShape`、#106 物件資訊卡已合。OPEN＝0。兩張設計稿仍無連結。管線選取不在 master。設備圖與 8 張物流圖隨 #102。M4 不標全過。見 [WEEK_20261130](../work_dispatch/WEEK_20261130.md) |
+| 12/13 | 頂欄與 harry 認領 | [WEEK_20261207](../work_dispatch/WEEK_20261207.md)。網格開關。畫線與選取由 harry 認領，先整理接口。toby 的新工作後續再派。供電範圍不進 POC |
 | 12/20 | 收斂 | 延長驗收前的剩餘畫面與接線 |
 | **12/27** | **現場驗收** | D5 的 8 步勾選。11/29 已進 master 的程式條件不撤回；勾選未回寫前不把 M4 標成全過 |
 
@@ -297,11 +297,11 @@ R-E 跨月支撐（貫穿；含人力／門檻縮小裁示）
 | ID | 封鎖原因 | 等待對象 | 解除條件 | 狀態 |
 |----|----------|----------|----------|------|
 | ~~R-B2~~ | ~~等 store／殼／解鎖~~ | — | — | **已解除且已合入（2026-09-26／27）：** 點擊落子 #54／#55。狀態改 `[x]`（拖曳加分未做） |
-| R-B3 | 畫布繪製未跟旋轉 | MBD／harry | **2026-12-01：** 底層已在。畫面改派 W1130。仍不派新按鈕 | `[~]` |
+| R-B3 | 畫布繪製未跟旋轉 | — | **2026-12-08：** 正式畫布已傳 `rotation`（#102）。仍不派新按鈕。拿取中按 R 不在 master | `[~]` |
 | ~~R-C5~~ | ~~寫入位置未裁~~ | — | — | **已解除（2026-10-06）：** 主編裁 **採 B**——寫 `layoutStore`／`PlacedDevice.primaryOutput`；引擎讀取端隨 10/18 提前一部分 D1 鏈（見 [C5 §4.1a](./detail/C5_source_primary_output.md)） |
 | ~~R-C1 owner~~ | ~~L2 主責未定~~ | — | — | **已解除（2026-10-13／PR #66）：** **toby**（T2 合入後、10/18 週接）。趕不上用「相鄰兩台直線」備案 |
 | ~~R-C1~~ | ~~等 B2／命中函式~~ | — | — | **B2 已清；`hitTestPortAt` #65 已合；L2 UI #78 已合（10/31）。** 狀態仍 `[~]`（DoD 未逐條勾） |
-| R-B4 | 左欄新稿與 Delete 畫面 | paper／shirone／harry | **10/04 部分解除：** 管線點選＋左面板。**2026-12-01：** 物件資訊稿與正式畫布 Delete 改派 W1130。管線選取仍未放行，排 12/13 | `[~]` |
+| R-B4 | 左欄新稿與 Delete 畫面 | paper | **2026-12-08：** 物件資訊卡已換上（#106）。正式畫布可刪設備（#103）。設計稿仍無連結。管線選取不在 master | `[~]` |
 | ~~R-D1 遷移~~ | ~~`StatsPanel` → `src/app/` 的遷移多出兩套未經裁決的平行面板（2026-09-21 新增）~~ | — | — | **已撤銷（2026-09-23 主編裁）：** 那兩套只在 `dev/shirone0918`、未開 PR、不在 master；master 只有一套，**不存在版本選擇問題**。原判讀把「未開 PR 的分支內容」當成交付物，屬誤判。D1 的唯一前置回到「遷移合入 master」，已排進 [W0921-S1](../work_dispatch/shirone/0921/W0921-S1_stats_panel_split_pr.md) |
 | ~~R-C2~~ | ~~佈局自建後連接改為衍生值、不儲存~~ | — | — | **L1 已合 #54**（`canConnect`＋`addPipeline` 防線）。狀態改 `[~]`；缺 L2 highlight |
 | ~~R-D4~~ | ~~§1.2 已定案的藍圖格式 `{ version, planId?, nodes, edges }` 不再是儲存形狀（改 `devices`／`pipelines`）（2026-08-25）~~ | — | — | **已解除（2026-09-19）：** 格式重訂為 `{ version: 2, planId?, devices, pipelines }`，舊檔不讀；狀態改 `[ ]` 待實作（純函式 11/08）。**順帶消除**原「CR-01 同意新增 `loadBlueprint`」之依賴（沿用 `layoutStore.loadSnapshot`） |
@@ -399,6 +399,9 @@ R-E 跨月支撐（貫穿；含人力／門檻縮小裁示）
 
 | 版 | 日期 | 說明 |
 |----|------|------|
+| **v1.34** | **2026-12-08** | **依 PR #107 回覆。** harry 認領畫線、選取、旋轉、埠熱區，本週整理接口並做頂欄。toby 不重做，新工作後續再派。`dev/cake1207` 不整支合入 |
+| **v1.33** | **2026-12-08** | **發出 [WEEK_20261207](../work_dispatch/WEEK_20261207.md)。** 頂欄網格開關、管線彎折點。選取與刪除放在彎折之後。供電範圍是加分，不進 POC |
+| **v1.32** | **2026-12-08** | **W1130 結算。** #103、#104、#105、#101、#106、#102 已合，OPEN＝0。產耗語意、W001、縮放、刪設備、`PipelineShape`、物件資訊卡在 master。設計稿仍無連結。管線選取不在 master。M4 不標全過。12/13 工單未發 |
 | **v1.31** | **2026-12-01** | **驗收標竿延到 2026-12-27**（該月最後一個週日）。11/29 程式條件維持已進 master、不標全過。發出 [WEEK_20261130](../work_dispatch/WEEK_20261130.md)：產耗語意、W001、畫布縮放／刪除／管線樣式、物件資訊、設備圖。管線選取排 12/13 |
 | **v1.30** | **2026-12-01** | **W1123／M4 結算：** #84、#98、#99、#95 已合，#96 已關，OPEN＝0。V1／V2／V6／V8 過；V7 文件條件過、8 步勾選未回寫。V3／V4 未過；V5 加分未過。M4 程式條件成立，不標全過。下週派工隨 v1.31 發出 |
 | **v1.29** | **2026-11-24** | **主裁 11/24 回覆（W1123 v1.1）：** harry 範圍縮為一般設備一處，toby 陪看；toby 合 #84 只修職責小問題，不擴第二套；供電虛線已在 master，MBD 改核對；goodmorning 改派 `PipelineShape` 擁塞；azure 同意；paper↔shirone 群組合議不互等。見 [WEEK_20261123](../work_dispatch/WEEK_20261123.md) v1.1 |
